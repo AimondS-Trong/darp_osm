@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+results/docker_*/
+results/fleet_sweep/
+results/final_*/passengers.csv
+results/final_*/requests.csv
+results/final_*/stops.csv
+results/final_*/pool.csv
+results/final_*/routes.json
+results/final_*/trips.csv
+data/matrix_cache/

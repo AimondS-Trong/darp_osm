@@ -1,6 +1,19 @@
 {
-  "fleet_per_city": 3,
+  "fleet_per_city": 8,
+  "fleet_by_city": {
+    "TB": 8,
+    "HN": 8
+  },
+  "fleet_allocation": {
+    "TB": {
+      "TB": 8
+    },
+    "HN": {
+      "HN": 8
+    }
+  },
   "capacity": 6,
+  "min_passengers_per_trip": 4,
   "first_hour": 4,
   "last_hour": 18,
   "headway_min": 60,
@@ -11,23 +24,86 @@
   "max_detour_min": 45,
   "pickup_service_sec": 120,
   "dropoff_service_sec": 60,
-  "cost_per_km_vnd": 4500,
+  "cost_per_km_vnd": 2500,
   "cost_per_trip_vnd": 0,
-  "solver_seconds": 1,
-  "pool_size_per_city": 120,
+  "solver_seconds": 3,
+  "pool_size_per_city": 150,
   "max_snap_m": 250,
+  "objective_weights": {
+    "unserved_penalty": 50000000,
+    "pickup_distance_weight": 50,
+    "dropoff_distance_weight": 1,
+    "time_span_weight": 5,
+    "vehicle_fixed_cost": 0
+  },
+  "flex_rules": {
+    "TB-HN": {
+      "allow_under_min_pax": true,
+      "under_min_pax_vehicle_fixed_cost": 2000000,
+      "auto_reposition_empty": true,
+      "reposition_target_dest_fleet": 8
+    },
+    "HN-TB": {
+      "allow_under_min_pax": true,
+      "under_min_pax_vehicle_fixed_cost": 2000000,
+      "auto_reposition_empty": true,
+      "reposition_target_dest_fleet": 8
+    }
+  },
   "cities": {
     "TB": {
       "bbox": [
         106.305,
         20.415,
-        106.405,
-        20.5
+        106.385,
+        20.485
       ],
       "depot": [
         106.344,
         20.445
-      ]
+      ],
+      "hubs": {
+        "TB_NORTH": [
+          106.338,
+          20.451
+        ],
+        "TB_SOUTH": [
+          106.345,
+          20.436
+        ]
+      },
+      "approx_zones": {
+        "Le Hong Phong - De Tham": [
+          106.337,
+          20.446,
+          1.8
+        ],
+        "Ky Ba - Bo Xuyen": [
+          106.346,
+          20.44,
+          1.8
+        ],
+        "Tran Lam - Quang Trung": [
+          106.353,
+          20.453,
+          2.0
+        ],
+        "Hoang Dieu - Phu Khanh": [
+          106.322,
+          20.455,
+          2.2
+        ],
+        "Tien Phong - Tran Hung Dao": [
+          106.328,
+          20.435,
+          2.0
+        ],
+        "Vu Phuc - Vu Chinh": [
+          106.355,
+          20.428,
+          2.2
+        ]
+      }
     },
     "HN": {
       "bbox": [
@@ -40,6 +116,20 @@
         105.844,
         21.005
       ],
+      "hubs": {
+        "HN_CORE": [
+          105.832,
+          21.032
+        ],
+        "HN_WEST": [
+          105.785,
+          21.008
+        ],
+        "HN_SOUTH": [
+          105.868,
+          20.996
+        ]
+      },
       "approx_zones": {
         "Hoan Kiem": [
           105.852,
@@ -104,150 +194,89 @@
       }
     }
   },
-  "profiles": {
-    "normal": {
-      "TB-HN": [
-        3,
-        5,
-        6,
-        6,
-        5,
-        4,
-        3,
-        3,
-        4,
-        4,
-        5,
-        6,
-        6,
-        5,
-        3
+  "demand_models": {
+    "daily_140_180": {
+      "min_total": 140,
+      "max_total": 180,
+      "tb_hn_share_range": [
+        0.35,
+        0.65
       ],
-      "HN-TB": [
-        2,
-        3,
-        4,
-        5,
-        5,
-        4,
-        3,
-        3,
-        4,
-        5,
-        6,
-        6,
-        6,
-        6,
-        4
-      ]
+      "slot_noise_alpha": 0.45,
+      "hourly_weights": {
+        "TB-HN": [3, 6, 9, 10, 8, 5, 4, 4, 5, 6, 7, 8, 7, 5, 3],
+        "HN-TB": [2, 3, 4, 5, 6, 5, 4, 4, 5, 7, 9, 10, 10, 8, 5]
+      }
+    },
+    "daily_200_300": {
+      "min_total": 200,
+      "max_total": 300,
+      "tb_hn_share_range": [
+        0.35,
+        0.65
+      ],
+      "slot_noise_alpha": 0.45,
+      "hourly_weights": {
+        "TB-HN": [3, 6, 9, 10, 8, 5, 4, 4, 5, 6, 7, 8, 7, 5, 3],
+        "HN-TB": [2, 3, 4, 5, 6, 5, 4, 4, 5, 7, 9, 10, 10, 8, 5]
+      }
     },
     "low": {
-      "TB-HN": [
-        1,
-        2,
-        3,
-        3,
-        2,
-        2,
-        1,
-        1,
-        2,
-        2,
-        3,
-        3,
-        3,
-        2,
-        1
+      "min_total": 140,
+      "max_total": 152,
+      "tb_hn_share_range": [
+        0.35,
+        0.65
       ],
-      "HN-TB": [
-        1,
-        1,
-        2,
-        2,
-        3,
-        2,
-        1,
-        1,
-        2,
-        3,
-        3,
-        3,
-        3,
-        3,
-        2
-      ]
+      "slot_noise_alpha": 0.45,
+      "hourly_weights": {
+        "TB-HN": [3, 6, 9, 10, 8, 5, 4, 4, 5, 6, 7, 8, 7, 5, 3],
+        "HN-TB": [2, 3, 4, 5, 6, 5, 4, 4, 5, 7, 9, 10, 10, 8, 5]
+      }
+    },
+    "normal": {
+      "min_total": 153,
+      "max_total": 167,
+      "tb_hn_share_range": [
+        0.35,
+        0.65
+      ],
+      "slot_noise_alpha": 0.45,
+      "hourly_weights": {
+        "TB-HN": [3, 6, 9, 10, 8, 5, 4, 4, 5, 6, 7, 8, 7, 5, 3],
+        "HN-TB": [2, 3, 4, 5, 6, 5, 4, 4, 5, 7, 9, 10, 10, 8, 5]
+      }
     },
     "peak": {
-      "TB-HN": [
-        4,
-        7,
-        9,
-        9,
-        7,
-        5,
-        4,
-        4,
-        5,
-        6,
-        8,
-        9,
-        8,
-        6,
-        4
+      "min_total": 168,
+      "max_total": 180,
+      "tb_hn_share_range": [
+        0.35,
+        0.65
       ],
-      "HN-TB": [
-        3,
-        4,
-        5,
-        6,
-        7,
-        5,
-        4,
-        4,
-        5,
-        7,
-        9,
-        9,
-        10,
-        9,
-        6
-      ]
+      "slot_noise_alpha": 0.45,
+      "hourly_weights": {
+        "TB-HN": [3, 6, 9, 10, 8, 5, 4, 4, 5, 6, 7, 8, 7, 5, 3],
+        "HN-TB": [2, 3, 4, 5, 6, 5, 4, 4, 5, 7, 9, 10, 10, 8, 5]
+      }
+    }
+  },
+  "profiles": {
+    "normal": {
+      "TB-HN": [3, 5, 6, 6, 5, 4, 3, 3, 4, 4, 5, 6, 6, 5, 3],
+      "HN-TB": [2, 3, 4, 5, 5, 4, 3, 3, 4, 5, 6, 6, 6, 6, 4]
+    },
+    "low": {
+      "TB-HN": [1, 2, 3, 3, 2, 2, 1, 1, 2, 2, 3, 3, 3, 2, 1],
+      "HN-TB": [1, 1, 2, 2, 3, 2, 1, 1, 2, 3, 3, 3, 3, 3, 2]
+    },
+    "peak": {
+      "TB-HN": [4, 7, 9, 9, 7, 5, 4, 4, 5, 6, 8, 9, 8, 6, 4],
+      "HN-TB": [3, 4, 5, 6, 7, 5, 4, 4, 5, 7, 9, 9, 10, 9, 6]
     },
     "overload": {
-      "TB-HN": [
-        8,
-        9,
-        10,
-        10,
-        9,
-        8,
-        8,
-        8,
-        9,
-        9,
-        10,
-        10,
-        10,
-        9,
-        8
-      ],
-      "HN-TB": [
-        8,
-        8,
-        9,
-        9,
-        10,
-        9,
-        8,
-        8,
-        9,
-        10,
-        10,
-        10,
-        10,
-        10,
-        9
-      ]
+      "TB-HN": [8, 9, 10, 10, 9, 8, 8, 8, 9, 9, 10, 10, 10, 9, 8],
+      "HN-TB": [8, 8, 9, 9, 10, 9, 8, 8, 9, 10, 10, 10, 10, 10, 9]
     }
   }
 }
