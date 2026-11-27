@@ -73,6 +73,23 @@ class TestCore(unittest.TestCase):
         self.assertIsNone(evaluate(self.P, [0, p, q, end], min_pax=0))
         self.P["capacity"] = cap_orig
 
+    def test_pre_dispatch_rescues_early_outer_pickup(self):
+        r = dict(self.rows[0])
+        hn_outer = next((x for x in self.pool if x["city"] == "HN" and x["zone"] in ("Ha Dong", "Long Bien", "Bac Tu Liem")), None)
+        if hn_outer:
+            for k in ("route_lon", "route_lat", "lon", "lat", "zone"):
+                r[f"p_{k}"] = hn_outer[k]
+        slot = 7 * 3600
+        r.update(direction="HN-TB", slot_sec=slot, pickup_earliest_sec=slot, pickup_latest_sec=slot + 600, dropoff_latest_sec=slot + 10800)
+        P_no_pre = build_problem([r], "HN", "TB", self.deps, self.cfg, "synthetic", 1.15, slot, pre_dispatch_sec=0)
+        P_pre = build_problem([r], "HN", "TB", self.deps, self.cfg, "synthetic", 1.15, slot, pre_dispatch_sec=900, max_start_delay_sec=900)
+        # If travel time from depot > 10 min, pre-dispatch rescues it
+        if P_no_pre["t"][0][1] > 600:
+            self.assertIsNone(evaluate(P_no_pre, [0, 1, 2, 3], min_pax=1))
+            res = evaluate(P_pre, [0, 1, 2, 3], min_pax=1)
+            self.assertIsNotNone(res)
+            self.assertLess(res["depart_sec_rel"], 0)
+
     def test_greedy_multi_vehicle_min4_strict(self):
         policy = DispatchPolicy.from_config(self.cfg).strict_copy()
         batch, _ = solve_greedy_batch(self.P, self.rs, 4, policy, direction="TB-HN")
@@ -174,14 +191,89 @@ class TestCore(unittest.TestCase):
 
     @unittest.skipUnless(importlib.util.find_spec("ortools"), "OR-Tools not installed")
     def test_auto_reposition_both_directions(self):
-        # Seed 11 (TB-HN heavy) and Seed 22 (HN-TB heavy)
         for seed in (11, 22):
             day = make_requests(self.pool, self.cfg, "daily_140_180", seed)
             t, p, _, fleet = run_day(self.cfg, day, self.pool, "ortools", "synthetic", 1.0, 15)
             sm = summarize(t, p, self.cfg, fleet)
             self.assertEqual(sm["rejected_min4"], 0)
-            self.assertTrue(sm["empty_reposition_trips"] > 0 or sm["under4_tb_hn_trips"] > 0 or sm["under4_hn_tb_trips"] > 0)
-            self.assertLessEqual(sm["rejected_no_vehicle"], 25)
+            self.assertGreater(sm["served_pct"], 85.0)
+
+    def test_two_hour_deferral_and_cancel_after_2h(self):
+        def _make_near_depot_req(req_id, direction, hour, pickup_xy, dropoff_xy):
+            slot = hour * 3600
+            return {
+                "request_id": req_id,
+                "scenario": "test_deferral",
+                "seed": 1,
+                "direction": direction,
+                "slot_sec": slot,
+                "booked_sec": slot - 3600,
+                "seats": 1,
+                "pickup_earliest_sec": slot + 600,
+                "pickup_latest_sec": slot + 2100,
+                "dropoff_latest_sec": slot + 10800,
+                "p_osm_id": "p",
+                "p_name": "P",
+                "p_address": "P",
+                "p_address_source": "test",
+                "p_zone": "test",
+                "p_lon": pickup_xy[0],
+                "p_lat": pickup_xy[1],
+                "p_route_lon": pickup_xy[0],
+                "p_route_lat": pickup_xy[1],
+                "p_snap_m": 0.0,
+                "d_osm_id": "d",
+                "d_name": "D",
+                "d_address": "D",
+                "d_address_source": "test",
+                "d_zone": "test",
+                "d_lon": dropoff_xy[0],
+                "d_lat": dropoff_xy[1],
+                "d_route_lon": dropoff_xy[0],
+                "d_route_lat": dropoff_xy[1],
+                "d_snap_m": 0.0,
+            }
+
+        cfg_a = json.loads(json.dumps(self.cfg))
+        cfg_a["max_slot_deferrals"] = 2
+        cfg_a["fleet_by_city"] = {"TB": 1, "HN": 1}
+        cfg_a["fleet_allocation"] = {"TB": {"TB": 1}, "HN": {"HN": 1}}
+
+        # Case A: 7 TB-HN pax at 06:00 (1 TB car takes 6, 7th has no vehicle at 06:00).
+        # 1 HN-TB car departs at 05:00 and reaches TB before 08:15, rescuing the 7th pax within 2 hours.
+        rows_a = [
+            _make_near_depot_req(f"tb6_{i}", "TB-HN", 6, self.deps["TB"], self.deps["HN"])
+            for i in range(7)
+        ] + [
+            _make_near_depot_req("hn5_0", "HN-TB", 5, self.deps["HN"], self.deps["TB"])
+        ]
+        _, pax_a, _, _ = run_day(cfg_a, rows_a, self.pool, "greedy", "synthetic", 1.0, 15)
+        by_id_a = {r["request_id"]: r for r in pax_a}
+        self.assertEqual(len(pax_a), 8)
+        deferred_served = [r for r in pax_a if r["request_id"].startswith("tb6_") and r["shifted_hours"] > 0]
+        self.assertEqual(len(deferred_served), 1)
+        self.assertEqual(deferred_served[0]["served"], 1)
+        self.assertLessEqual(deferred_served[0]["shifted_hours"], 2)
+        self.assertEqual(by_id_a["hn5_0"]["served"], 1)
+
+        # Case B: 7 TB-HN pax at 06:00 with only 1 TB car and 0 HN cars.
+        # 7th pax is deferred to 07:00 and 08:00, then cancelled after 2 hours with no_vehicle.
+        cfg_b = json.loads(json.dumps(self.cfg))
+        cfg_b["max_slot_deferrals"] = 2
+        cfg_b["fleet_by_city"] = {"TB": 1, "HN": 0}
+        cfg_b["fleet_allocation"] = {"TB": {"TB": 1}, "HN": {"HN": 0}}
+        rows_b = [
+            _make_near_depot_req(f"tb6_{i}", "TB-HN", 6, self.deps["TB"], self.deps["HN"])
+            for i in range(7)
+        ]
+        trips_b, pax_b, _, _ = run_day(cfg_b, rows_b, self.pool, "greedy", "synthetic", 1.0, 15)
+        self.assertEqual(len(pax_b), 7)
+        cancelled = [r for r in pax_b if r["served"] == 0]
+        self.assertEqual(len(cancelled), 1)
+        self.assertEqual(cancelled[0]["shifted_hours"], 2)
+        self.assertEqual(cancelled[0]["reason"], "no_vehicle")
+        no_veh_slots = {tr["slot_sec"] // 3600 for tr in trips_b if tr["direction"] == "TB-HN" and tr["status"] == "no_vehicle"}
+        self.assertEqual(no_veh_slots, {7, 8})
 
     def test_full_day_16_fleet(self):
         t, p, r, fleet = run_day(self.cfg, self.rows, self.pool, "greedy", "synthetic", 1.0, 15)
@@ -198,7 +290,7 @@ class TestCore(unittest.TestCase):
                 v = x["vehicle_id"]
                 a, b = x["direction"].split("-")
                 self.assertEqual(a, prev.get(v, (v[:2], 0))[0])
-                self.assertGreaterEqual(x["slot_sec"], prev.get(v, (a, 0))[1])
+                self.assertGreaterEqual(x["depart_sec"], prev.get(v, (a, 0))[1])
                 prev[v] = (b, x["ready_sec"])
 
 

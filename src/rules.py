@@ -32,12 +32,14 @@ def _default_flex_rules() -> dict[str, dict]:
             "under_min_pax_vehicle_fixed_cost": 2_000_000,
             "auto_reposition_empty": True,
             "reposition_target_dest_fleet": 8,
+            "min_origin_reserve": 1,
         },
         "HN-TB": {
             "allow_under_min_pax": True,
             "under_min_pax_vehicle_fixed_cost": 2_000_000,
             "auto_reposition_empty": True,
             "reposition_target_dest_fleet": 8,
+            "min_origin_reserve": 1,
         },
     }
 
@@ -50,6 +52,7 @@ class DispatchPolicy:
     capacity: int = 6
     weights: ObjectiveWeights = field(default_factory=ObjectiveWeights)
     flex_rules: dict = field(default_factory=_default_flex_rules)
+    max_slot_deferrals: int = 2
 
     @classmethod
     def from_config(cls, cfg: dict) -> "DispatchPolicy":
@@ -64,6 +67,7 @@ class DispatchPolicy:
                     "under_min_pax_vehicle_fixed_cost": int(hn_tb.get("under_min_pax_vehicle_fixed_cost", 2_000_000)),
                     "auto_reposition_empty": bool(hn_tb.get("auto_reposition_empty_to_tb", True)),
                     "reposition_target_dest_fleet": int(hn_tb.get("reposition_target_tb_fleet", default_tb)),
+                    "min_origin_reserve": 1,
                 }
             }
         else:
@@ -74,6 +78,7 @@ class DispatchPolicy:
             capacity=int(cfg.get("capacity", 6)),
             weights=ObjectiveWeights.from_config(cfg),
             flex_rules=flex,
+            max_slot_deferrals=int(cfg.get("max_slot_deferrals", 2)),
         )
 
     def strict_copy(self) -> "DispatchPolicy":
@@ -83,6 +88,7 @@ class DispatchPolicy:
             capacity=self.capacity,
             weights=self.weights,
             flex_rules={},
+            max_slot_deferrals=0,
         )
 
     def effective_min_pax(self, direction: str) -> int:
@@ -101,11 +107,12 @@ class DispatchPolicy:
             capacity=self.capacity,
             weights=replace(self.weights, vehicle_fixed_cost=fixed_cost),
             flex_rules={},
+            max_slot_deferrals=self.max_slot_deferrals,
         )
 
-    def select_available_vehicles(self, fleet: list[dict], origin_city: str, slot_sec: int) -> list[dict]:
-        """Select idle vehicles at origin_city, interleaving standby hubs fairly."""
-        avail = [v for v in fleet if v["city"] == origin_city and v["ready"] <= slot_sec]
+    def select_available_vehicles(self, fleet: list[dict], origin_city: str, slot_sec: int, max_start_delay_sec: int = 0) -> list[dict]:
+        """Select vehicles idle at origin_city ready within slot_sec + max_start_delay_sec."""
+        avail = [v for v in fleet if v["city"] == origin_city and v["ready"] <= slot_sec + max_start_delay_sec]
         if not avail:
             return []
         buckets = collections.defaultdict(collections.deque)
@@ -168,7 +175,7 @@ class DispatchPolicy:
         turnaround_min: int,
         last_hour: int,
     ) -> int:
-        """Determine how many idle origin vehicles should reposition empty to destination city."""
+        """Reposition surplus idle origin cars to dest city while keeping min_origin_reserve at origin."""
         rule = self.flex_rules.get(direction, {})
         if not rule.get("auto_reposition_empty", False):
             return 0
@@ -176,13 +183,38 @@ class DispatchPolicy:
             return 0
         origin_city, dest_city = direction.split("-")
         rem_origin = self.select_available_vehicles(fleet, origin_city, slot_sec)
+        min_reserve = int(rule.get("min_origin_reserve", 1))
+        movable = max(0, len(rem_origin) - min_reserve)
         dest_total = sum(1 for v in fleet if v["city"] == dest_city)
         target_dest = int(rule.get("reposition_target_dest_fleet", 8))
-        return min(len(rem_origin), max(0, target_dest - dest_total))
+        return min(movable, max(0, target_dest - dest_total))
 
-    def on_unassigned_requests(self, unassigned_rows: list[dict], slot_sec: int, direction: str) -> list[dict]:
-        """Extension hook for handling unserved requests (e.g. deferring to next slot)."""
-        return []
+    def on_unassigned_requests(
+        self,
+        unassigned_rows: list[dict],
+        slot_sec: int,
+        direction: str,
+        last_hour: int | None = None,
+    ) -> list[dict]:
+        """Defer overflow/infeasible requests up to max_slot_deferrals slots ahead if within operating hours."""
+        if self.max_slot_deferrals <= 0:
+            return []
+        if last_hour is not None and slot_sec + 3600 > (last_hour + self.max_slot_deferrals) * 3600:
+            return []
+        deferred = []
+        for r in unassigned_rows:
+            cnt = int(r.get("deferred_count", 0))
+            if cnt >= self.max_slot_deferrals:
+                continue
+            nr = dict(r)
+            nr["original_slot_sec"] = int(r.get("original_slot_sec", r["slot_sec"]))
+            nr["slot_sec"] = int(r["slot_sec"]) + 3600
+            nr["pickup_earliest_sec"] = int(r["pickup_earliest_sec"]) + 3600
+            nr["pickup_latest_sec"] = int(r["pickup_latest_sec"]) + 3600
+            nr["dropoff_latest_sec"] = int(r["dropoff_latest_sec"]) + 3600
+            nr["deferred_count"] = cnt + 1
+            deferred.append(nr)
+        return deferred
 
     def allow_empty_reposition(self, fleet: list[dict], slot_sec: int, direction: str) -> bool:
         """Extension hook for conditional empty vehicle repositioning."""

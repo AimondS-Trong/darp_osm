@@ -9,7 +9,7 @@ import statistics
 import time
 from pathlib import Path
 
-from core import DATA, OUT, api, build_problem, make_requests, matrix, nearest, read_csv, stops_csv, write_csv
+from core import DATA, OUT, api, build_problem, evaluate, make_requests, matrix, nearest, read_csv, stops_csv, write_csv
 from rules import DispatchPolicy
 from solvers import solve_greedy_batch, solve_ortools_batch
 
@@ -251,13 +251,18 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
     depots = {p["city"]: (float(p["route_lon"]), float(p["route_lat"])) for p in pool if p["kind"] == "depot"}
     fleet, hubs = _init_fleet_and_hubs(cfg, depots)
     policy = DispatchPolicy.from_config(cfg)
+    pre_dispatch_sec = int(cfg.get("pre_dispatch_min", 0)) * 60
+    max_start_delay_sec = int(cfg.get("max_start_delay_min", 0)) * 60
 
     _, empty_t_mat = matrix([depots["TB"], depots["HN"]], mode, traffic)
     empty_dur_default = {"TB-HN": empty_t_mat[0][1], "HN-TB": empty_t_mat[1][0]}
 
     by = collections.defaultdict(list)
     for r in rows:
-        by[(int(r["slot_sec"]), r["direction"])].append(r)
+        nr = dict(r)
+        nr.setdefault("original_slot_sec", int(r["slot_sec"]))
+        nr.setdefault("deferred_count", 0)
+        by[(int(r["slot_sec"]), r["direction"])].append(nr)
 
     trips = []
     passengers = []
@@ -265,12 +270,15 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
     scenario = rows[0]["scenario"]
     seed = rows[0]["seed"]
 
-    for h in range(cfg["first_hour"], cfg["last_hour"] + 1):
+    for h in range(cfg["first_hour"], cfg["last_hour"] + policy.max_slot_deferrals + 1):
         slot = h * 3600
         for a, b in [("TB", "HN"), ("HN", "TB")]:
             direction = a + "-" + b
             rs = by[(slot, direction)]
-            available = policy.select_available_vehicles(fleet, a, slot)
+            if h > cfg["last_hour"] and not rs:
+                continue
+            available = policy.select_available_vehicles(fleet, a, slot, max_start_delay_sec)
+            unused_avail = list(available)
             eff_min = policy.effective_min_pax(direction)
 
             base_rec = dict(
@@ -296,6 +304,7 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
                 cost_vnd=0,
                 departed=0,
                 status="no_demand",
+                depart_sec="",
                 arrive_sec="",
                 ready_sec="",
             )
@@ -303,6 +312,7 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
             served_map = {}
             reason = "not_selected_or_infeasible"
             emitted_slot_trip = False
+            P = None
 
             if rs:
                 if len(rs) < eff_min:
@@ -318,16 +328,38 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
                 else:
                     start_hubs = [(hub_name, hubs[a][hub_name]) for hub_name in dict.fromkeys(v.get("hub", a) for v in available)]
                     tick = time.perf_counter()
-                    P = build_problem(rs, a, b, depots, cfg, mode, traffic, slot, start_hubs=start_hubs)
+                    P = build_problem(
+                        rs,
+                        a,
+                        b,
+                        depots,
+                        cfg,
+                        mode,
+                        traffic,
+                        slot,
+                        start_hubs=start_hubs,
+                        pre_dispatch_sec=pre_dispatch_sec,
+                        max_start_delay_sec=max_start_delay_sec,
+                    )
                     matrix_ms = round((time.perf_counter() - tick) * 1000, 3)
 
                     v_starts = [P["hub_to_node"][v.get("hub", a)] for v in available]
+                    v_los = [max(0, (v["ready"] - slot) + pre_dispatch_sec) for v in available]
                     tick = time.perf_counter()
                     if method == "greedy":
-                        batch_eval, status = solve_greedy_batch(P, rs, len(available), policy, direction=direction, vehicle_starts=v_starts)
+                        batch_eval, status = solve_greedy_batch(
+                            P, rs, len(available), policy, direction=direction, vehicle_starts=v_starts, vehicle_start_los=v_los
+                        )
                     else:
                         batch_eval, status = solve_ortools_batch(
-                            P, rs, len(available), policy, cfg["solver_seconds"], direction=direction, vehicle_starts=v_starts
+                            P,
+                            rs,
+                            len(available),
+                            policy,
+                            cfg["solver_seconds"],
+                            direction=direction,
+                            vehicle_starts=v_starts,
+                            vehicle_start_los=v_los,
                         )
                     solver_ms = round((time.perf_counter() - tick) * 1000, 3)
 
@@ -338,13 +370,23 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
                         trips.append(rec)
                         emitted_slot_trip = True
                     else:
-                        unused_avail = list(available)
-                        for t_idx, tr in enumerate(active_trips):
+                        sorted_trips = sorted(
+                            active_trips,
+                            key=lambda x: (x.get("depart_sec_rel", x["times"][0] - pre_dispatch_sec), x["times"][0]),
+                        )
+                        for t_idx, tr in enumerate(sorted_trips):
                             start_hub = P["nodes"][tr["route"][0]].get("hub", a)
-                            v = next((cand for cand in unused_avail if cand.get("hub", a) == start_hub), unused_avail[0])
+                            t0_rel = tr.get("depart_sec_rel", tr["times"][0] - pre_dispatch_sec)
+                            depart_sec = slot + t0_rel
+                            eligible = [cand for cand in unused_avail if cand["ready"] <= depart_sec]
+                            v = (
+                                min(eligible, key=lambda cand: (cand.get("hub", a) != start_hub, cand["trips"], cand["ready"], cand["id"]))
+                                if eligible
+                                else unused_avail[0]
+                            )
                             unused_avail.remove(v)
 
-                            arrival = slot + tr["duration_sec"]
+                            arrival = slot + tr.get("arrive_sec_rel", tr["times"][-1] - pre_dispatch_sec)
                             ready = arrival + turnaround * 60
                             km = tr["distance_m"] / 1000.0
                             last_drop_xy = P["points"][tr["route"][-2]]
@@ -366,6 +408,7 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
                                 cost_vnd=round(km * cfg["cost_per_km_vnd"] + cfg["cost_per_trip_vnd"]),
                                 departed=1,
                                 status=tr.get("trip_status", status),
+                                depart_sec=depart_sec,
                                 arrive_sec=arrival,
                                 ready_sec=ready,
                             )
@@ -380,7 +423,7 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
                                             lat=P["points"][j][1],
                                             kind=P["nodes"][j]["kind"],
                                             request_id=P["nodes"][j].get("request_id", ""),
-                                            time_sec=slot + tm,
+                                            time_sec=slot + tm - pre_dispatch_sec,
                                         )
                                         for j, tm in zip(tr["route"], tr["times"])
                                     ],
@@ -390,55 +433,88 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
                                 served_map[m["request_id"]] = (v["id"], m)
 
             # Auto empty reposition origin -> destination once feasible passengers in this slot are picked up
-            repo_n = policy.empty_reposition_count(fleet, slot, direction, empty_dur_default[direction], turnaround, cfg["last_hour"])
-            if repo_n > 0:
-                repo_vehs = policy.select_available_vehicles(fleet, a, slot)[:repo_n]
-                repo_status = f"empty_reposition_{a.lower()}_{b.lower()}"
-                for v in repo_vehs:
-                    src_hub = v.get("hub", a)
-                    dst_hub = policy.choose_next_hub(fleet, b, depots[b], hubs[b])
-                    src_xy = hubs[a][src_hub]
-                    dst_xy = hubs[b][dst_hub]
-                    hd, ht = matrix([src_xy, dst_xy], mode, traffic)
-                    repo_dist_m = hd[0][1]
-                    repo_dur_sec = ht[0][1]
-                    repo_km = repo_dist_m / 1000.0
-                    arrival = slot + repo_dur_sec
-                    ready = arrival + turnaround * 60
-                    v.update(city=b, hub=dst_hub, ready=ready, trips=v["trips"] + 1, empty_trips=v["empty_trips"] + 1, distance_km=v["distance_km"] + repo_km)
-                    rec = dict(base_rec)
-                    rec.update(
-                        vehicle_id=v["id"],
-                        start_hub=src_hub,
-                        served=0,
-                        pickup_km=0.0,
-                        linehaul_km=round(repo_km, 3),
-                        dropoff_km=0.0,
-                        distance_km=round(repo_km, 3),
-                        duration_min=round(repo_dur_sec / 60.0, 3),
-                        cost_vnd=round(repo_km * cfg["cost_per_km_vnd"] + cfg["cost_per_trip_vnd"]),
-                        departed=1,
-                        status=repo_status,
-                        arrive_sec=arrival,
-                        ready_sec=ready,
-                    )
-                    trips.append(rec)
-                    emitted_slot_trip = True
-                    routes.append(
-                        dict(
-                            **rec,
-                            points=[
-                                dict(lon=src_xy[0], lat=src_xy[1], kind="start", request_id="", time_sec=slot),
-                                dict(lon=dst_xy[0], lat=dst_xy[1], kind="end", request_id="", time_sec=arrival),
-                            ],
+            if h <= cfg["last_hour"]:
+                repo_n = policy.empty_reposition_count(fleet, slot, direction, empty_dur_default[direction], turnaround, cfg["last_hour"])
+                if repo_n > 0:
+                    repo_vehs = policy.select_available_vehicles(fleet, a, slot)[:repo_n]
+                    repo_status = f"empty_reposition_{a.lower()}_{b.lower()}"
+                    for v in repo_vehs:
+                        src_hub = v.get("hub", a)
+                        dst_hub = policy.choose_next_hub(fleet, b, depots[b], hubs[b])
+                        src_xy = hubs[a][src_hub]
+                        dst_xy = hubs[b][dst_hub]
+                        hd, ht = matrix([src_xy, dst_xy], mode, traffic)
+                        repo_dist_m = hd[0][1]
+                        repo_dur_sec = ht[0][1]
+                        repo_km = repo_dist_m / 1000.0
+                        arrival = slot + repo_dur_sec
+                        ready = arrival + turnaround * 60
+                        v.update(city=b, hub=dst_hub, ready=ready, trips=v["trips"] + 1, empty_trips=v["empty_trips"] + 1, distance_km=v["distance_km"] + repo_km)
+                        if v in unused_avail:
+                            unused_avail.remove(v)
+                        rec = dict(base_rec)
+                        rec.update(
+                            vehicle_id=v["id"],
+                            start_hub=src_hub,
+                            served=0,
+                            pickup_km=0.0,
+                            linehaul_km=round(repo_km, 3),
+                            dropoff_km=0.0,
+                            distance_km=round(repo_km, 3),
+                            duration_min=round(repo_dur_sec / 60.0, 3),
+                            cost_vnd=round(repo_km * cfg["cost_per_km_vnd"] + cfg["cost_per_trip_vnd"]),
+                            departed=1,
+                            status=repo_status,
+                            depart_sec=slot,
+                            arrive_sec=arrival,
+                            ready_sec=ready,
                         )
-                    )
+                        trips.append(rec)
+                        emitted_slot_trip = True
+                        routes.append(
+                            dict(
+                                **rec,
+                                points=[
+                                    dict(lon=src_xy[0], lat=src_xy[1], kind="start", request_id="", time_sec=slot),
+                                    dict(lon=dst_xy[0], lat=dst_xy[1], kind="end", request_id="", time_sec=arrival),
+                                ],
+                            )
+                        )
 
             if not emitted_slot_trip:
                 trips.append(base_rec)
 
+            unused_avail = [v for v in unused_avail if v["city"] == a]
+            unserved_rows = [r for r in rs if r["request_id"] not in served_map]
+            if not unserved_rows or reason == "insufficient_demand_min4":
+                defer_candidates = []
+            elif not available or not unused_avail or P is None:
+                defer_candidates = unserved_rows
+            else:
+                end_node = len(P["nodes"]) - 1
+                pair_by_req = {P["nodes"][p]["request_id"]: (p, q) for p, q in P["pairs"]}
+                v_cand_starts = [
+                    (P["hub_to_node"][v.get("hub", a)], max(0, (v["ready"] - slot) + pre_dispatch_sec))
+                    for v in unused_avail
+                ]
+                defer_candidates = []
+                for r in unserved_rows:
+                    p_node, q_node = pair_by_req[r["request_id"]]
+                    if all(
+                        evaluate(P, [sn, p_node, q_node, end_node], min_pax=1, start_lo=slo) is None
+                        for sn, slo in v_cand_starts
+                    ):
+                        defer_candidates.append(r)
+
+            deferred_rows = policy.on_unassigned_requests(defer_candidates, slot, direction, cfg["last_hour"])
+            deferred_ids = {r["request_id"] for r in deferred_rows}
+            for dr in deferred_rows:
+                by[(int(dr["slot_sec"]), dr["direction"])].append(dr)
+
             for r in rs:
                 hit = served_map.get(r["request_id"])
+                if not hit and r["request_id"] in deferred_ids:
+                    continue
                 row = dict(
                     scenario=scenario,
                     seed=seed,
@@ -448,7 +524,8 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
                     turnaround_min=turnaround,
                     request_id=r["request_id"],
                     direction=direction,
-                    slot_sec=slot,
+                    slot_sec=r["original_slot_sec"],
+                    shifted_hours=int(r.get("deferred_count", 0)),
                     vehicle_id=hit[0] if hit else "",
                     served=int(bool(hit)),
                     on_time=int(bool(hit)),
@@ -463,8 +540,8 @@ def run_day(cfg, rows, pool, method, mode, traffic, turnaround):
                 if hit:
                     m = hit[1]
                     row.update(
-                        pickup_sec=slot + m["pickup_sec"],
-                        dropoff_sec=slot + m["dropoff_sec"],
+                        pickup_sec=slot + m["pickup_sec"] - pre_dispatch_sec,
+                        dropoff_sec=slot + m["dropoff_sec"] - pre_dispatch_sec,
                         ride_min=m["ride_sec"] / 60.0,
                         direct_min=m["direct_sec"] / 60.0,
                         detour_min=m["detour_sec"] / 60.0,
@@ -517,11 +594,15 @@ def summarize(trips, passengers, cfg, fleet=None):
         "tb_hn_demand": tb_hn,
         "hn_tb_demand": hn_tb,
         "served": len(served),
+        "deferred_served": sum(1 for r in served if r.get("shifted_hours", 0) > 0),
+        "deferred_1h_served": sum(1 for r in served if r.get("shifted_hours", 0) == 1),
+        "deferred_2h_served": sum(1 for r in served if r.get("shifted_hours", 0) == 2),
         "rejected": n - len(served),
         "rejected_min4": sum(1 for r in passengers if not r["served"] and r["reason"] == "insufficient_demand_min4"),
         "rejected_no_vehicle": sum(1 for r in passengers if not r["served"] and r["reason"] == "no_vehicle"),
         "rejected_infeasible": sum(1 for r in passengers if not r["served"] and r["reason"] == "not_selected_or_infeasible"),
         "served_pct": 100 * len(served) / n if n else None,
+        "ontime_original_slot_pct": 100 * sum(1 for r in served if r.get("shifted_hours", 0) == 0) / n if n else None,
         "ontime_all_pct": 100 * sum(r["on_time"] for r in passengers) / n if n else None,
         "ontime_served_pct": 100 * sum(r["on_time"] for r in served) / len(served) if served else None,
         "departed_trips": len(dep),

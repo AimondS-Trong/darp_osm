@@ -178,26 +178,28 @@ def stops_csv(rows):
     return result
 
 
-def build_problem(rows, a, b, depots, cfg, mode, traffic, slot, start_hubs=None):
+def build_problem(rows, a, b, depots, cfg, mode, traffic, slot, start_hubs=None, pre_dispatch_sec=0, max_start_delay_sec=0):
     if not start_hubs:
         start_hubs = [(a, depots[a])]
+    offset = int(pre_dispatch_sec)
+    max_delay = int(max_start_delay_sec)
+    H = cfg["trip_limit_min"] * 60
     points = [xy for _, xy in start_hubs]
-    nodes = [{"kind": "start", "service": 0, "q": 0, "lo": 0, "hi": 0, "hub": h} for h, _ in start_hubs]
+    nodes = [{"kind": "start", "service": 0, "q": 0, "lo": 0, "hi": offset + max_delay, "hub": h} for h, _ in start_hubs]
     start_nodes = list(range(len(start_hubs)))
     hub_to_node = {h: i for i, (h, _) in enumerate(start_hubs)}
     pairs = []
-    H = cfg["trip_limit_min"] * 60
     for r in rows:
         p = len(nodes)
         for prefix, kind, q, lo, hi, service in [
-            ("p", "pickup", int(r["seats"]), int(r["pickup_earliest_sec"]) - slot, int(r["pickup_latest_sec"]) - slot, cfg["pickup_service_sec"]),
-            ("d", "dropoff", -int(r["seats"]), 0, min(H, int(r["dropoff_latest_sec"]) - slot), cfg["dropoff_service_sec"]),
+            ("p", "pickup", int(r["seats"]), int(r["pickup_earliest_sec"]) - slot + offset, int(r["pickup_latest_sec"]) - slot + offset, cfg["pickup_service_sec"]),
+            ("d", "dropoff", -int(r["seats"]), offset, min(H, int(r["dropoff_latest_sec"]) - slot) + offset, cfg["dropoff_service_sec"]),
         ]:
             points.append((float(r[f"{prefix}_route_lon"]), float(r[f"{prefix}_route_lat"])))
             nodes.append({"kind": kind, "q": q, "lo": lo, "hi": hi, "service": service, "request_id": r["request_id"]})
         pairs.append((p, p + 1))
     points.append(depots[b])
-    nodes.append({"kind": "end", "service": 0, "q": 0, "lo": 0, "hi": H})
+    nodes.append({"kind": "end", "service": 0, "q": 0, "lo": 0, "hi": H + offset + max_delay})
     distances, travel = matrix(points, mode, traffic)
     return dict(
         points=points,
@@ -205,6 +207,8 @@ def build_problem(rows, a, b, depots, cfg, mode, traffic, slot, start_hubs=None)
         pairs=pairs,
         start_nodes=start_nodes,
         hub_to_node=hub_to_node,
+        time_offset=offset,
+        max_start_delay=max_delay,
         d=distances,
         t=travel,
         H=H,
@@ -235,6 +239,8 @@ def slice_problem(P, keep_pair_indices):
         "pairs": sub_pairs,
         "start_nodes": start_nodes,
         "hub_to_node": dict(P.get("hub_to_node", {})),
+        "time_offset": P.get("time_offset", 0),
+        "max_start_delay": P.get("max_start_delay", 0),
         "d": [[P["d"][u][v] for v in keep_nodes] for u in keep_nodes],
         "t": [[P["t"][u][v] for v in keep_nodes] for u in keep_nodes],
         "H": P["H"],
@@ -246,19 +252,28 @@ def slice_problem(P, keep_pair_indices):
     return P_sub, sub_to_orig
 
 
-def evaluate(P, route, times=None, allow_empty_overrun=False, min_pax=0):
+def evaluate(P, route, times=None, allow_empty_overrun=False, min_pax=0, start_lo=0, start_hi=None):
     nodes = P["nodes"]
     d = P["d"]
     t = P["t"]
     end = len(nodes) - 1
+    offset = P.get("time_offset", 0)
     start_nodes = set(P.get("start_nodes", [0]))
     if not route or route[0] not in start_nodes or route[-1] != end or len(set(route)) != len(route):
         return None
+    s_hi = nodes[route[0]]["hi"] if start_hi is None else start_hi
     if times is None:
-        times = [0]
+        if len(route) > 2:
+            t0 = min(max(start_lo, nodes[route[1]]["lo"] - t[route[0]][route[1]]), s_hi)
+            times = [t0]
+        else:
+            t0 = max(start_lo, offset)
+            times = [t0]
         for i, j in zip(route, route[1:]):
             times.append(max(nodes[j]["lo"], times[-1] + nodes[i]["service"] + t[i][j]))
-    if len(times) != len(route) or times[0] != 0:
+    if len(times) != len(route) or times[0] < start_lo or times[0] > s_hi:
+        return None
+    if (times[-1] - times[0] > P["H"]) and not (allow_empty_overrun and len(route) == 2):
         return None
     seen = dict(zip(route, times))
     load = 0
@@ -324,20 +339,23 @@ def evaluate(P, route, times=None, allow_empty_overrun=False, min_pax=0):
         "pickup_distance_m": pickup_m,
         "linehaul_distance_m": linehaul_m,
         "dropoff_distance_m": dropoff_m,
-        "duration_sec": times[-1],
+        "duration_sec": times[-1] - times[0],
+        "depart_sec_rel": times[0] - offset,
+        "arrive_sec_rel": times[-1] - offset,
         "seats_served": seats_served,
         "served": metrics,
     }
 
 
-def evaluate_batch(P, routes_with_times, min_pax=4):
+def evaluate_batch(P, routes_with_times, min_pax=4, start_bounds=None):
     trips = []
     served = []
     seen_req = set()
-    for route, times in routes_with_times:
+    for idx_r, (route, times) in enumerate(routes_with_times):
         if len(route) <= 2:
             continue
-        res = evaluate(P, route, times, allow_empty_overrun=False, min_pax=min_pax)
+        s_lo, s_hi = start_bounds[idx_r] if start_bounds is not None else (0, None)
+        res = evaluate(P, route, times, allow_empty_overrun=False, min_pax=min_pax, start_lo=s_lo, start_hi=s_hi)
         if res is None or not res["served"]:
             return None
         for m in res["served"]:
