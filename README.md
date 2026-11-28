@@ -57,8 +57,7 @@ darp_osm/
 ├── tests/
 │   └── test_core.py         # 13 unit test kiểm định ràng buộc, OR-Tools, điều xe rỗng và hoãn 2h
 └── results/
-    ├── final_1/             # Bản mốc final_1 (trước tối ưu hoãn 2h & cân bằng đội xe)
-    └── final_2/             # Bản hoàn thiện final_2 (100% kịch bản đạt > 85%)
+    └── final_2/             # Bản hoàn thiện final_2 (summary, paired_comparison, config_used)
 ```
 
 ---
