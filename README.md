@@ -1,86 +1,134 @@
-# DARP xe ghép hai chiều TB–HN
+# DARP Xe Ghép Hai Chiều Thái Bình – Hà Nội (`final_2`)
 
-## Mục đích và giới hạn
-Mô phỏng lịch 04:00–18:00 (15 chuyến theo kế hoạch mỗi chiều), 6 xe (3 ở mỗi thành phố), 6 khách/xe. Mỗi yêu cầu 1 khách, biết trước giờ xuất phát, 1 điểm đón và 1 điểm trả. Mỗi slot có tối đa một xe mỗi chiều; không chuyển yêu cầu bị từ chối sang giờ sau. Xe đến depot đích mới được chuyển chiều, và sau turnaround mới sẵn sàng. Nếu không có khách phù hợp, xe vẫn chạy rỗng để duy trì luân chuyển. Không có xe rảnh thì hủy chuyến; tất cả khách của chuyến đó không được phục vụ. Đây là giả định thí nghiệm, không phải vận hành đã khảo sát của nhà xe.
+Hệ thống mô phỏng và tối ưu điều phối xe ghép hai chiều Thái Bình ↔ Hà Nội (`TB–HN` / `HN–TB`) bằng Google OR-Tools và OSRM, so sánh quy trình cơ sở (**AS-IS / Greedy**) với mô hình tối ưu (**TO-BE / OR-Tools 2-Stage + Residual + Joint Refinement**).
 
-Giới hạn 180 phút tính từ lúc xe rời depot đến lúc tới depot đích (gồm gom khách, chạy đường dài, trả khách, thời gian chờ và dịch vụ); nghỉ sau đó tính riêng. Xe chạy rỗng vẫn được ghi nhận nếu vượt 180 phút và thời điểm sẵn sàng thực tế bị dời. Thời gian xe/ca không phải thời gian làm việc hợp pháp của một tài xế. Chưa mô hình hóa đổi tài xế, nghỉ bắt buộc, yêu cầu động, khách hủy/đến trễ hoặc tắc đường theo đoạn. Thuật toán tối ưu từng slot, chưa tối ưu toàn cục lịch đội xe.
+---
 
-## 1. Cài đặt (Docker Desktop + Compose v2)
-Chạy từng dòng ở thư mục chứa `compose.yaml`. Có thể dùng PowerShell, Bash hoặc terminal VS Code. Cần mạng khi pull image, tải PBF và cài package. Nên cấp Docker khoảng 8 GB RAM trở lên nếu có, và dự phòng ít nhất 10 GB đĩa; đây là khuyến nghị, không phải yêu cầu chính xác. Nếu xử lý toàn quốc quá nặng, có thể cắt vùng chứa cả Hà Nội, Thái Bình và tất cả hành lang kết nối bằng osmium trước khi extract; cập nhật đường dẫn nhất quán.
+## 1. Tổng quan & Quy mô bài toán (`final_2`)
+
+- **Đội xe**: 16 xe (`8 TB + 8 HN`), sức chứa **6 chỗ = 6 khách/xe** (`capacity = 6`), vận hành theo khung giờ `04:00–18:00` (+ tối đa 2 giờ bù `19:00–20:00` cho đơn được hoãn).
+- **Phạm vi địa lý**:
+  - **Thái Bình (`TB`)**: giới hạn trong khu vực TP Thái Bình cũ (`bbox: [106.305, 20.415, 106.385, 20.485]`) với 6 cụm phường trung tâm.
+  - **Hà Nội (`HN`)**: 12 quận nội thành (Hoàn Kiếm, Ba Đình, Đống Đa, Hai Bà Trưng, Tây Hồ, Cầu Giấy, Thanh Xuân, Hoàng Mai, Long Biên, Nam Từ Liêm, Bắc Từ Liêm, Hà Đông).
+- **Nhu cầu (`daily_140_180`)**: **140–180 khách/ngày**, phân bổ ngẫu nhiên không đều giữa 2 chiều (`tb_hn_share_range = [0.35, 0.65]`) và nhiễu trọng số theo giờ (`slot_noise_alpha = 0.45`).
+- **Chi phí vận hành**: **`2.500 VND/km`** (`cost_per_km_vnd = 2500`, `cost_per_trip_vnd = 0`).
+- **Ràng buộc dịch vụ cứng (SLA)**:
+  - Thời lượng mỗi chuyến tối đa **180 phút** (`trip_limit_min = 180`), thời gian nghỉ quay đầu xe **15 phút** (`turnaround_min = 15` trong benchmark).
+  - Thời gian đi vòng tối đa **+45 phút** so với tuyến trực tiếp (`max_detour_min = 45`).
+  - Cửa sổ đón theo khách hàng (`pickup_window_min = 45`, `pickup_tolerance_min = 10`), dừng đón `120s`, dừng trả `60s`.
+
+---
+
+## 2. Quy tắc điều phối & Thuật toán
+
+### Thứ tự ưu tiên mục tiêu
+1. **Tối đa hóa lượng khách phục vụ** (ưu tiên ghép chuyến **≥ 4 khách** ở lượt chính).
+2. **Giảm quãng đường pha gom đón** (`pickup_distance_weight = 50`).
+3. **Tăng độ thuận tiện tuyến trả & tổng thời gian** (`dropoff_distance_weight = 1`, `time_span_weight = 5`).
+
+### Quy tắc linh hoạt hai chiều (`TB-HN` & `HN-TB`)
+- **Chấp nhận chuyến ít khách ở lượt bổ sung**: đơn dư hoặc slot `< 4` khách vẫn được đón nếu có xe phù hợp (`allow_under_min_pax = true`), được nén vào số xe ít nhất nhờ chi phí cố định bổ sung (`under_min_pax_vehicle_fixed_cost = 2_000_000`).
+- **Tự động điều xe rỗng bù đầu thiếu hụt**: khi một đầu còn xe nhàn rỗi vượt dự phòng (`min_origin_reserve = 1`) trong khi đầu kia thiếu so với định mức `reposition_target_dest_fleet = 8`, xe tự động di chuyển rỗng sang đầu kia.
+- **Khởi hành linh hoạt**: hỗ trợ xuất phát sớm tối đa 15 phút (`pre_dispatch_min = 15`) để kịp đón vùng xa và nhận xe quay đầu trễ trong `[0, +15 phút]` (`max_start_delay_min = 15`), vẫn đảm bảo thời gian thực chạy mỗi chuyến `<= 180 phút`.
+- **Hoãn chuyến sang giờ khả thi kế tiếp (tối đa 2 giờ)**: khi toàn bộ xe ở một khu vực đã hết hoặc không kịp đón trong khung hiện tại, yêu cầu được hoãn tối đa 2 khung giờ kế tiếp (`max_slot_deferrals = 2`); chỉ hủy khi không thể phục vụ trong vòng 2 giờ.
+
+### Hai phương pháp so sánh
+- **AS-IS (`solve_greedy_batch`)**: xếp khách theo thứ tự đặt chỗ (FCFS), gán lần lượt vào xe khả thi.
+- **TO-BE (`solve_ortools_batch`)**:
+  1. **Giai đoạn 1 (`solve_cpsat_stage1`)**: gom cụm không gian–thời gian đa điểm xuất phát bằng OR-Tools CP-SAT + tìm thứ tự chính xác từng xe.
+  2. **Giai đoạn 2 (`_solve_ortools_core`)**: OR-Tools RoutingModel với Local Search (GLS) khởi tạo ấm từ phương án tốt nhất.
+  3. **Lượt bổ sung & Joint Refinement**: gom phần khách dư `< 4` khách và chạy tinh chỉnh đa xe hợp nhất khi vẫn còn khách chưa phục vụ; mọi nghiệm đều qua hàm kiểm định độc lập `evaluate` / `evaluate_batch`.
+
+---
+
+## 3. Cấu trúc dự án
+
+```text
+darp_osm/
+├── config.json              # Cấu hình đội xe, vùng địa lý, chi phí, ràng buộc và flex_rules
+├── compose.yaml             # Cấu hình Docker Compose cho OSRM và Python app
+├── Dockerfile               # Image Python 3.11 + OR-Tools + PyOsmium + Shapely + Folium
+├── requirements.txt
+├── src/
+│   ├── core.py              # Mô hình dữ liệu, ma trận OSRM/synthetic, ràng buộc & kiểm định evaluate
+│   ├── rules.py             # DispatchPolicy: luật ưu tiên, điều xe rỗng, hoãn chuyến 2 giờ
+│   ├── solvers.py           # AS-IS Greedy và TO-BE OR-Tools (CP-SAT + RoutingModel + Joint)
+│   └── main.py              # CLI: extract, generate, benchmark, sweep-fleet, map
+├── tests/
+│   └── test_core.py         # 13 unit test kiểm định ràng buộc, OR-Tools, điều xe rỗng và hoãn 2h
+└── results/
+    ├── final_1/             # Bản mốc final_1 (trước tối ưu hoãn 2h & cân bằng đội xe)
+    └── final_2/             # Bản hoàn thiện final_2 (100% kịch bản đạt > 85%)
+```
+
+---
+
+## 4. Hướng dẫn chạy bằng Docker
+
+### Chế độ kiểm thử nhanh offline (`--synthetic`, không cần tải PBF/OSRM)
+
+```powershell
+# 1. Build image Python + OR-Tools
+docker compose build app
+
+# 2. Chạy toàn bộ 13 unit test
+docker compose run --rm --no-deps app python -m unittest discover -s tests -v
+
+# 3. Chạy bộ benchmark chuẩn (6 tổ hợp: 3 seed x 2 mức traffic, turnaround 15 phút)
+docker compose run --rm --no-deps app python src/main.py benchmark --synthetic --scenarios daily_140_180 --seeds 11 22 33 --traffic 1.0 1.15 --turnaround 15 --solver-seconds 2 --output results/final_2
+```
+
+> **Lưu ý**: Chế độ `--synthetic` dùng khoảng cách đường thẳng `× 1.25` với vận tốc `55 km/h` để kiểm thử thuật toán ngoại tuyến, không thay thế số đo mạng lưới đường bộ thực từ OSRM.
+
+### Chế độ mạng đường thực OSRM (khi cần chạy với OpenStreetMap)
 
 ```bash
+# Tải bản đồ Việt Nam & dựng đồ thị OSRM MLD
 docker compose --profile setup run --rm download
 docker compose --profile setup run --rm prepare osrm-extract -p /opt/car.lua /data/vietnam-latest.osm.pbf
 docker compose --profile setup run --rm prepare osrm-partition /data/vietnam-latest.osrm
 docker compose --profile setup run --rm prepare osrm-customize /data/vietnam-latest.osrm
 docker compose up -d osrm
-docker compose logs osrm
 docker compose build app
-```
-OSRM dùng MLD; phiên bản hiện hành hỗ trợ Table với `annotations=distance,duration`. Kiểm tra thử sau khi dịch vụ sẵn sàng (PowerShell dùng `curl.exe`):
-```bash
-curl "http://localhost:5000/table/v1/driving/106.344,20.445;105.844,21.005?annotations=distance,duration"
-```
-Mong muốn `code: Ok` và ma trận 2x2. Nếu lỗi `NoSegment` hoặc `NoTable`, kiểm tra đường dẫn, dữ liệu, profile và vị trí; không tự động thay bằng đường thẳng. `docker compose logs osrm` để xem lỗi. Lưu digest image bằng `docker image inspect ghcr.io/project-osrm/osrm-backend:latest` và snapshot PBF để tái lập. Không chạy tải và extract lại nếu giữ snapshot cũ. Xóa `data/matrix_cache` nếu đổi profile, thuật toán routing hoặc graph (cache đã có khóa SHA256 PBF nhưng không khóa toàn bộ cấu hình engine).
 
-## 2. Lấy địa điểm thực từ PBF
-```bash
+# Trích xuất POI, sinh dữ liệu, chạy benchmark và xuất bản đồ HTML
 docker compose run --rm app python src/main.py extract
+docker compose run --rm app python src/main.py generate --scenarios daily_140_180 --seeds 11 22 33
+docker compose run --rm app python src/main.py benchmark --scenarios daily_140_180 --seeds 11 22 33 --traffic 1.0 1.15 --turnaround 15 --output results/osrm_run
+docker compose run --rm app python src/main.py map --routes results/osrm_run/routes.json --scenario daily_140_180 --seed 11 --hour 7 --direction TB-HN --method ortools --output results/map_tobe.html
 ```
-Tệp `data/poi_pool.csv`: điểm OSM node có tên, thuộc amenity/shop/tourism/leisure/office, không phải địa chỉ cá nhân. Lấy 120 điểm mỗi thành phố nếu đủ; phân bổ vòng tròn theo zone để hạn chế tập trung; loại tọa độ snap trùng, xa đường ô tô quá 250m; lưu tọa độ gốc và tọa độ snap. Các depot trong config là giả định, không phải bến xe xác nhận. Địa chỉ lấy từ `addr:*`; nếu thiếu thì dùng tên POI và đánh dấu `address_source=POI name only`, không tự bịa địa chỉ.
 
-Mặc định Thái Bình là bbox khu vực thành phố cũ; Hà Nội là 12 vùng gần tâm các quận cũ (bán kính ước lượng, **không phải ranh giới hành chính**), có thể bỏ sót hoặc lẫn khu vực ngoại thành. Để lọc chính xác, cung cấp `data/areas.geojson` dạng FeatureCollection WGS84, mỗi feature Polygon/MultiPolygon có `properties.city` là `TB` hoặc `HN`, và `properties.name` là tên vùng/quận. Nên dùng ranh giới lịch sử có nguồn và ngày nếu muốn đúng phạm vi quận trước sắp xếp hành chính. Khi file này tồn tại, bộ lọc polygon thay thế hoàn toàn các bbox/vùng gần đúng. Cần tự cung cấp polygon có nguồn, không có sẵn trong gói. Sau khi chỉnh vùng, chạy lại extract. Lưu `data/osm_manifest.json` chứa hash PBF và thông tin lọc.
+Nếu muốn lọc chính xác ranh giới quận/phường thay cho `bbox` / `approx_zones`, đặt tệp `data/areas.geojson` (FeatureCollection WGS84 với `properties.city` là `TB`/`HN` và `properties.name`) trước khi chạy `extract`.
 
-## 3. Sinh dữ liệu
-```bash
-docker compose run --rm app python src/main.py generate --scenarios low normal peak overload --seeds 11 22 33
-```
-`data/requests_osrm.csv` một dòng mỗi khách, `data/stops_osrm.csv` hai dòng mỗi khách (pickup/dropoff). Thời gian là số giây từ 00:00 theo giờ Việt Nam, ví dụ 04:00 = 14400. `booked_sec` là thời điểm đặt trước chuyến 30–240 phút; `slot_sec` là giờ xe rời depot; pickup sớm nhất nằm trong 0–25 phút kể từ slot, muộn nhất 10 phút sau đó (không quá 45 phút từ slot). Hạn trả khách = slot + 180 phút. Thời gian dừng tại pickup 120s, dropoff 60s. Thời gian ngồi xe tính từ hoàn tất pickup đến bắt đầu dropoff, không quá thời gian trực tiếp + 45 phút. Chỉnh config để thử cửa sổ rộng hơn, chi phí, số khách, điểm depot, v.v. Nhu cầu mặc định là số lượng cố định theo profile từng giờ; `--jitter 1` cộng nhiễu nguyên ngẫu nhiên -1..+1 có seed (không dưới 0). Mỗi seed chọn POI và khung giờ khác. Tất cả địa điểm là đại diện điểm đón/trả, không khẳng định có người đặt xe thật.
+---
 
-## 4. Chạy benchmark
-```bash
-docker compose run --rm app python src/main.py benchmark --scenarios normal --seeds 11 --output results/first
+## 5. Kết quả benchmark (`final_1` vs `final_2`, chế độ `--synthetic`, OR-Tools)
 
-docker compose run --rm app python src/main.py benchmark --scenarios low normal peak overload --seeds 11 22 33 44 55 --output results/base
+Số liệu ghi nhận từ `results/final_1/summary.csv` và `results/final_2/summary.csv` (`daily_140_180`, `turnaround_min = 15`, `2.500 VND/km`, `16 xe`):
 
-docker compose run --rm app python src/main.py benchmark --scenarios normal peak --seeds 11 22 33 --traffic 1 1.15 1.3 --turnaround 0 15 --output results/sensitivity
+| Kịch bản | `final_1` Phục vụ | `final_2` Phục vụ | Đúng khung gốc (`+0h`) | Hoãn khả thi (`+1h / +2h`) | Đón/khách `f1 → f2` | Chi phí/khách `f1 → f2` |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Seed 11, `traffic=1.0` | 90.48% (152/168) | **100.00%** (168/168) | 91.67% | 14 (`9 / 5`) | 3.33 → 3.76 km | 122.959 → 118.254 đ |
+| Seed 11, `traffic=1.15` | 70.24% (118/168) | **98.81%** (166/168) | 83.33% | 26 (`24 / 2`) | 3.70 → 3.76 km | 167.953 → 130.408 đ |
+| Seed 22, `traffic=1.0` | 86.49% (128/148) | **97.97%** (145/148) | 83.78% | 21 (`16 / 5`) | 3.96 → 4.21 km | 131.009 → 130.037 đ |
+| Seed 22, `traffic=1.15` | 75.00% (111/148) | **94.59%** (140/148) | 73.65% | 31 (`21 / 10`) | 4.01 → 4.08 km | 156.548 → 141.914 đ |
+| Seed 33, `traffic=1.0` | 79.55% (140/176) | **93.75%** (165/176) | 84.09% | 17 (`12 / 5`) | 3.83 → 4.16 km | 114.965 → 113.558 đ |
+| Seed 33, `traffic=1.15` | 76.70% (135/176) | **88.64%** (156/176) | 75.00% | 24 (`14 / 10`) | 3.46 → 3.68 km | 124.275 → 122.947 đ |
 
-docker compose run --rm app python src/main.py benchmark --scenarios normal peak --seeds 11 22 33 --turnaround 15 --fleet-per-city 4 --output results/fleet8
-```
-Chạy thử đầu tiên trước khi chạy batch. `solver_seconds=1` là giới hạn tìm kiếm mỗi chuyến; có thể tăng để đánh giá chất lượng/chi phí tính toán, không chứng minh tối ưu toàn cục. `traffic` nhân toàn bộ ma trận thời gian, không phải dữ liệu giao thông thực. Dùng cùng seed, pool và ma trận cho hai phương án. Benchmark tự sinh lại cùng bộ yêu cầu cho từng seed theo config và xuất bản sao vào thư mục results; không đọc ngược file generate (muốn thay bằng dữ liệu thu thập thì sửa loader). Không so trực tiếp runtime tổng giữa cold cache/warm cache; tách `solver_ms` và `matrix_ms`, nếu đo API hãy xóa cache trước mỗi phương án hoặc làm phép đo độc lập.
+---
 
-AS-IS: FCFS theo giờ đặt, chèn yêu cầu vào cuối danh sách đón và cuối danh sách trả, kiểm tra cứng sức chứa, đón trước trả, khung giờ, giới hạn hành trình và đi vòng. Không vừa trả vừa gom khách chiều ngược lại. Nếu một khách làm tuyến không khả thi, bỏ qua và xét khách tiếp theo.
+## 6. Kết quả đầu ra (`results/<run>/`)
 
-TO-BE: OR-Tools RoutingModel, one vehicle per slot, Time/Load dimensions, cặp pickup/delivery cùng active và cùng xe, cấm arc dropoff→pickup, ràng buộc ride-time conditional. Hàm mục tiêu phạt bỏ một yêu cầu bằng (số node + 1) * max khoảng cách cung + 1, ưu tiên phục vụ nhiều khách nhất sau đó giảm quãng đường (đối với mỗi slot). Kiểm tra nghiệm độc lập bằng evaluate; nếu không có nghiệm hoặc nghiệm tệ hơn greedy theo cặp (-số khách phục vụ, quãng đường), fallback và ghi trạng thái. Do lịch luân chuyển phụ thuộc thời điểm xe đến, TO-BE không được đảm bảo tốt hơn toàn ngày. Đây là baseline giả định, không phải quy trình quan sát thực tế.
+- `summary.csv`: KPI tổng hợp theo từng ngày/seed/phương pháp (tỷ lệ phục vụ, đơn hoãn `+1h`/`+2h`, số chuyến `< 4` khách, số chuyến chạy rỗng, quãng đường đón/trả, chi phí/khách, thời gian đi vòng P90, độ cân bằng tài xế).
+- `paired_comparison.csv`: so sánh theo cặp `TO-BE - AS-IS` cho từng seed.
+- `config_used.json`: bản sao cấu hình dùng cho lần chạy.
+- `trips.csv`, `passengers.csv`, `routes.json`, `requests.csv`, `stops.csv`: chi tiết lịch trình, trạng thái từng hành khách và tọa độ dừng (được loại trừ khỏi Git qua `.gitignore` để giữ repo gọn nhẹ).
 
-## 5. Hiển thị tuyến trên bản đồ
-```bash
-docker compose run --rm app python src/main.py map --routes results/first/routes.json --scenario normal --seed 11 --hour 7 --direction TB-HN --method ortools --output results/map_tobe.html
-docker compose run --rm app python src/main.py map --routes results/first/routes.json --scenario normal --seed 11 --hour 7 --direction TB-HN --method greedy --output results/map_asis.html
-```
-Mở HTML trong trình duyệt; nền OSM cần Internet. Đường đi được truy vấn OSRM Route API, điểm đón xanh lam, trả xanh lá, depot đầu đen, depot cuối đỏ. Tuyến đi qua các tọa độ snap, hình học Route API có thể khác nhẹ ma trận từng cặp. Có thể thêm `--traffic` và `--turnaround` để chọn chính xác một kịch bản. Nếu chuyến không xuất phát, không có route để vẽ.
+---
 
-## 6. Kết quả
-- `summary.csv`: KPI theo ngày/seed/kịch bản/phương pháp, gồm số phục vụ, số từ chối, tỷ lệ lấp đầy, chuyến bị hủy, km, chi phí, chi phí/khách, thời gian đi vòng và P90, thời gian tính toán.
-- `paired_comparison.csv`: từng seed, delta TO-BE - AS-IS (chỉ có khi chạy cả 2).
-- `trips.csv`: lịch xe theo giờ, điểm đến gián tiếp qua direction, thời điểm đến và sẵn sàng.
-- `passengers.csv`: trạng thái từng yêu cầu, thời gian đón/trả, ride/direct/detour.
-- `routes.json`: điểm dừng theo thứ tự, thời gian phục vụ.
-- `requests.csv`, `stops.csv`, `pool.csv`, `config_used.json`: đầu vào để audit.
+## Tài liệu tham khảo
 
-Tỷ lệ đúng giờ trên khách đã phục vụ = 100% theo ràng buộc cứng; chỉ số có ý nghĩa phân biệt là tỷ lệ khách được phục vụ đúng giờ trên tổng yêu cầu và độ trễ/P90. Thời gian đi vòng so với tuyến trực tiếp = max(0, ride_time - direct_time). Chi phí = 4500 VND/km (giả định) + chi phí cố định/chuyến (mặc định 0). Đừng kết luận chi phí thấp là tốt nếu phục vụ ít hơn; so thêm chi phí/khách và tỷ lệ phục vụ. So sánh theo paired seed, báo cáo trung bình ± độ lệch chuẩn, thêm p90 và số chuyến hủy; khi so thời gian đi vòng, có thể tính trên nhóm khách cùng được phục vụ ở hai phương án để tránh selection bias. `summary.csv` P90 dùng nearest rank.
-
-## 7. Test không cần OSM
-```bash
-docker compose run --rm --no-deps app python -m unittest discover -s tests -v
-docker compose run --rm --no-deps app python src/main.py benchmark --synthetic --scenarios normal --seeds 11 --output results/offline
-```
-`--synthetic` sinh địa điểm giả và ma trận đường thẳng x 1.25 / tốc độ 55km/h; chỉ dùng kiểm tra chương trình, không phải kết quả nghiên cứu trên đường thật. `results/smoke` là lần chạy Greedy offline trong môi trường soạn mã (7 test pass, 1 test OR-Tools skip vì chưa có thư viện). Chưa chạy Docker, trích PBF, OSRM hoặc OR-Tools trong môi trường soạn mã, cần xác minh trên máy có Docker. Tệp `data/requests_synthetic.csv` và `data/stops_synthetic.csv` là mẫu schema, không phải POI thật.
-
-## Tài liệu
 - https://download.geofabrik.de/asia/vietnam.html
 - https://github.com/Project-OSRM/osrm-backend
-- https://github.com/Project-OSRM/osrm-backend/blob/master/docs/http.md
 - https://developers.google.com/optimization/routing/pickup_delivery
-- https://developers.google.com/optimization/routing/vrptw
-- https://www.openstreetmap.org/copyright (ghi công OpenStreetMap contributors, tuân thủ ODbL)
+- https://www.openstreetmap.org/copyright (OpenStreetMap contributors, ODbL)
