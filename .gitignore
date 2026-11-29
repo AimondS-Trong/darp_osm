@@ -1,9 +1,0 @@
-__pycache__/
-*.py[cod]
-data/
-results/*
-!results/final_2/
-results/final_2/*
-!results/final_2/summary.csv
-!results/final_2/paired_comparison.csv
-!results/final_2/config_used.json
