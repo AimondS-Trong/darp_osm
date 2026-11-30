@@ -1,9 +1,9 @@
 __pycache__/
 *.py[cod]
-data/
-results/*
-!results/final_2/
-results/final_2/*
-!results/final_2/summary.csv
-!results/final_2/paired_comparison.csv
-!results/final_2/config_used.json
+.pytest_cache/
+.venv/
+
+# Large OSRM binary/map files
+osrm_data/*.osm.pbf
+osrm_data/*.osrm*
+!osrm_data/build_osrm.sh
