@@ -1,0 +1,2256 @@
+{
+  "TB": [
+    {
+      "point_id": "TB_001",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.467689,
+      "lon": 106.314553,
+      "snap_distance_m": 54.58
+    },
+    {
+      "point_id": "TB_002",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.439457,
+      "lon": 106.34319,
+      "snap_distance_m": 12.56
+    },
+    {
+      "point_id": "TB_003",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Đường Vũ Chính",
+      "lat": 20.431921,
+      "lon": 106.361567,
+      "snap_distance_m": 24.11
+    },
+    {
+      "point_id": "TB_004",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.47989,
+      "lon": 106.360338,
+      "snap_distance_m": 32.55
+    },
+    {
+      "point_id": "TB_005",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.487614,
+      "lon": 106.347912,
+      "snap_distance_m": 3.25
+    },
+    {
+      "point_id": "TB_006",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.436448,
+      "lon": 106.341166,
+      "snap_distance_m": 43.66
+    },
+    {
+      "point_id": "TB_007",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.424236,
+      "lon": 106.324007,
+      "snap_distance_m": 11.43
+    },
+    {
+      "point_id": "TB_008",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.445845,
+      "lon": 106.349035,
+      "snap_distance_m": 8.34
+    },
+    {
+      "point_id": "TB_009",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.438872,
+      "lon": 106.341173,
+      "snap_distance_m": 6.7
+    },
+    {
+      "point_id": "TB_010",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.462964,
+      "lon": 106.315429,
+      "snap_distance_m": 41.27
+    },
+    {
+      "point_id": "TB_011",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.432388,
+      "lon": 106.33961,
+      "snap_distance_m": 56.34
+    },
+    {
+      "point_id": "TB_012",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.464258,
+      "lon": 106.376166,
+      "snap_distance_m": 21.23
+    },
+    {
+      "point_id": "TB_013",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.445996,
+      "lon": 106.35273,
+      "snap_distance_m": 1.3
+    },
+    {
+      "point_id": "TB_014",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.433999,
+      "lon": 106.386671,
+      "snap_distance_m": 5.7
+    },
+    {
+      "point_id": "TB_015",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.433488,
+      "lon": 106.365945,
+      "snap_distance_m": 15.74
+    },
+    {
+      "point_id": "TB_016",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Quốc lộ 10",
+      "lat": 20.473879,
+      "lon": 106.322726,
+      "snap_distance_m": 66.02
+    },
+    {
+      "point_id": "TB_017",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.452581,
+      "lon": 106.319151,
+      "snap_distance_m": 24.49
+    },
+    {
+      "point_id": "TB_018",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.457643,
+      "lon": 106.370964,
+      "snap_distance_m": 156.77
+    },
+    {
+      "point_id": "TB_019",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Đường Hoàng Văn Thái",
+      "lat": 20.439517,
+      "lon": 106.358511,
+      "snap_distance_m": 10.48
+    },
+    {
+      "point_id": "TB_020",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.452674,
+      "lon": 106.3385,
+      "snap_distance_m": 18.98
+    },
+    {
+      "point_id": "TB_021",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.471779,
+      "lon": 106.343293,
+      "snap_distance_m": 8.66
+    },
+    {
+      "point_id": "TB_022",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.444285,
+      "lon": 106.354258,
+      "snap_distance_m": 14.02
+    },
+    {
+      "point_id": "TB_023",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Đường Trần Lãm",
+      "lat": 20.434682,
+      "lon": 106.348378,
+      "snap_distance_m": 10.07
+    },
+    {
+      "point_id": "TB_024",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.438199,
+      "lon": 106.302932,
+      "snap_distance_m": 95.38
+    },
+    {
+      "point_id": "TB_025",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.433606,
+      "lon": 106.369713,
+      "snap_distance_m": 28.66
+    },
+    {
+      "point_id": "TB_026",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Phố Lý Thường Kiệt",
+      "lat": 20.444475,
+      "lon": 106.353321,
+      "snap_distance_m": 30.15
+    },
+    {
+      "point_id": "TB_027",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Quốc lộ 39",
+      "lat": 20.500146,
+      "lon": 106.374577,
+      "snap_distance_m": 182.54
+    },
+    {
+      "point_id": "TB_028",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.471345,
+      "lon": 106.324418,
+      "snap_distance_m": 2.6
+    },
+    {
+      "point_id": "TB_029",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.463784,
+      "lon": 106.345602,
+      "snap_distance_m": 12.45
+    },
+    {
+      "point_id": "TB_030",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.494995,
+      "lon": 106.353627,
+      "snap_distance_m": 103.23
+    },
+    {
+      "point_id": "TB_031",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Đường Võ Nguyên Giáp",
+      "lat": 20.470122,
+      "lon": 106.360075,
+      "snap_distance_m": 29.83
+    },
+    {
+      "point_id": "TB_032",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.463821,
+      "lon": 106.319667,
+      "snap_distance_m": 22.54
+    },
+    {
+      "point_id": "TB_033",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Đường Trần Lãm",
+      "lat": 20.442818,
+      "lon": 106.357994,
+      "snap_distance_m": 2.3
+    },
+    {
+      "point_id": "TB_034",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.490761,
+      "lon": 106.356755,
+      "snap_distance_m": 41.69
+    },
+    {
+      "point_id": "TB_035",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.433838,
+      "lon": 106.358202,
+      "snap_distance_m": 118.56
+    },
+    {
+      "point_id": "TB_036",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Đường Hoàng Văn Thái",
+      "lat": 20.436109,
+      "lon": 106.362157,
+      "snap_distance_m": 19.23
+    },
+    {
+      "point_id": "TB_037",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.403872,
+      "lon": 106.324141,
+      "snap_distance_m": 28.93
+    },
+    {
+      "point_id": "TB_038",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.458636,
+      "lon": 106.305114,
+      "snap_distance_m": 66.7
+    },
+    {
+      "point_id": "TB_039",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.455102,
+      "lon": 106.31833,
+      "snap_distance_m": 116.31
+    },
+    {
+      "point_id": "TB_040",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.493185,
+      "lon": 106.362461,
+      "snap_distance_m": 34.65
+    },
+    {
+      "point_id": "TB_041",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.433939,
+      "lon": 106.331853,
+      "snap_distance_m": 5.49
+    },
+    {
+      "point_id": "TB_042",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.411584,
+      "lon": 106.327641,
+      "snap_distance_m": 118.24
+    },
+    {
+      "point_id": "TB_043",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.487152,
+      "lon": 106.362741,
+      "snap_distance_m": 19.52
+    },
+    {
+      "point_id": "TB_044",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.459763,
+      "lon": 106.344253,
+      "snap_distance_m": 80.65
+    },
+    {
+      "point_id": "TB_045",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.494322,
+      "lon": 106.370746,
+      "snap_distance_m": 26.81
+    },
+    {
+      "point_id": "TB_046",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Quốc lộ 10",
+      "lat": 20.468861,
+      "lon": 106.318109,
+      "snap_distance_m": 36.44
+    },
+    {
+      "point_id": "TB_047",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.489205,
+      "lon": 106.368611,
+      "snap_distance_m": 44.7
+    },
+    {
+      "point_id": "TB_048",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.473124,
+      "lon": 106.330669,
+      "snap_distance_m": 0.59
+    },
+    {
+      "point_id": "TB_049",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.44349,
+      "lon": 106.356773,
+      "snap_distance_m": 10.16
+    },
+    {
+      "point_id": "TB_050",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.437455,
+      "lon": 106.306218,
+      "snap_distance_m": 17.32
+    },
+    {
+      "point_id": "TB_051",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.439496,
+      "lon": 106.307504,
+      "snap_distance_m": 42.8
+    },
+    {
+      "point_id": "TB_052",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.433937,
+      "lon": 106.388023,
+      "snap_distance_m": 0.56
+    },
+    {
+      "point_id": "TB_053",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.425819,
+      "lon": 106.354878,
+      "snap_distance_m": 42.25
+    },
+    {
+      "point_id": "TB_054",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.444106,
+      "lon": 106.374672,
+      "snap_distance_m": 128.2
+    },
+    {
+      "point_id": "TB_055",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Phố Lý Thường Kiệt",
+      "lat": 20.446493,
+      "lon": 106.351709,
+      "snap_distance_m": 15.08
+    },
+    {
+      "point_id": "TB_056",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.40633,
+      "lon": 106.33408,
+      "snap_distance_m": 219.42
+    },
+    {
+      "point_id": "TB_057",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.4511,
+      "lon": 106.306228,
+      "snap_distance_m": 273.42
+    },
+    {
+      "point_id": "TB_058",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.435614,
+      "lon": 106.317076,
+      "snap_distance_m": 8.84
+    },
+    {
+      "point_id": "TB_059",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.431535,
+      "lon": 106.377675,
+      "snap_distance_m": 2.38
+    },
+    {
+      "point_id": "TB_060",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.475384,
+      "lon": 106.367479,
+      "snap_distance_m": 130.01
+    },
+    {
+      "point_id": "TB_061",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.466775,
+      "lon": 106.323829,
+      "snap_distance_m": 7.24
+    },
+    {
+      "point_id": "TB_062",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.433805,
+      "lon": 106.363158,
+      "snap_distance_m": 62.88
+    },
+    {
+      "point_id": "TB_063",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.458009,
+      "lon": 106.312341,
+      "snap_distance_m": 39.31
+    },
+    {
+      "point_id": "TB_064",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.46158,
+      "lon": 106.342957,
+      "snap_distance_m": 54.27
+    },
+    {
+      "point_id": "TB_065",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.452856,
+      "lon": 106.36047,
+      "snap_distance_m": 22.15
+    },
+    {
+      "point_id": "TB_066",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.437935,
+      "lon": 106.325368,
+      "snap_distance_m": 23.75
+    },
+    {
+      "point_id": "TB_067",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.468413,
+      "lon": 106.373441,
+      "snap_distance_m": 104.92
+    },
+    {
+      "point_id": "TB_068",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.482069,
+      "lon": 106.372439,
+      "snap_distance_m": 132.47
+    },
+    {
+      "point_id": "TB_069",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.458455,
+      "lon": 106.316919,
+      "snap_distance_m": 18.86
+    },
+    {
+      "point_id": "TB_070",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.444759,
+      "lon": 106.322086,
+      "snap_distance_m": 71.61
+    },
+    {
+      "point_id": "TB_071",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.452366,
+      "lon": 106.339098,
+      "snap_distance_m": 1.33
+    },
+    {
+      "point_id": "TB_072",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.45659,
+      "lon": 106.36021,
+      "snap_distance_m": 4.78
+    },
+    {
+      "point_id": "TB_073",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.432084,
+      "lon": 106.339016,
+      "snap_distance_m": 126.62
+    },
+    {
+      "point_id": "TB_074",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.493408,
+      "lon": 106.349704,
+      "snap_distance_m": 221.92
+    },
+    {
+      "point_id": "TB_075",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.460574,
+      "lon": 106.382249,
+      "snap_distance_m": 82.22
+    },
+    {
+      "point_id": "TB_076",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.439362,
+      "lon": 106.345617,
+      "snap_distance_m": 53.79
+    },
+    {
+      "point_id": "TB_077",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.472132,
+      "lon": 106.325946,
+      "snap_distance_m": 17.51
+    },
+    {
+      "point_id": "TB_078",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Đường Trần Nhân Tông",
+      "lat": 20.446159,
+      "lon": 106.332967,
+      "snap_distance_m": 15.03
+    },
+    {
+      "point_id": "TB_079",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Quốc lộ 39",
+      "lat": 20.500055,
+      "lon": 106.374331,
+      "snap_distance_m": 38.47
+    },
+    {
+      "point_id": "TB_080",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.478462,
+      "lon": 106.358566,
+      "snap_distance_m": 10.79
+    },
+    {
+      "point_id": "TB_081",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.483405,
+      "lon": 106.34067,
+      "snap_distance_m": 37.48
+    },
+    {
+      "point_id": "TB_082",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Ngõ Đoan Túc",
+      "lat": 20.462792,
+      "lon": 106.339482,
+      "snap_distance_m": 2.06
+    },
+    {
+      "point_id": "TB_083",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Đường Lê Thánh Tông",
+      "lat": 20.443772,
+      "lon": 106.329346,
+      "snap_distance_m": 6.5
+    },
+    {
+      "point_id": "TB_084",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.482356,
+      "lon": 106.349007,
+      "snap_distance_m": 47.05
+    },
+    {
+      "point_id": "TB_085",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.437676,
+      "lon": 106.338125,
+      "snap_distance_m": 13.13
+    },
+    {
+      "point_id": "TB_086",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.445741,
+      "lon": 106.387605,
+      "snap_distance_m": 7.52
+    },
+    {
+      "point_id": "TB_087",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.450741,
+      "lon": 106.371748,
+      "snap_distance_m": 237.52
+    },
+    {
+      "point_id": "TB_088",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.475112,
+      "lon": 106.347364,
+      "snap_distance_m": 2.62
+    },
+    {
+      "point_id": "TB_089",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.434977,
+      "lon": 106.37092,
+      "snap_distance_m": 84.78
+    },
+    {
+      "point_id": "TB_090",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.434012,
+      "lon": 106.31526,
+      "snap_distance_m": 11.47
+    },
+    {
+      "point_id": "TB_091",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Đường số 22 Trần Lãm",
+      "lat": 20.44159,
+      "lon": 106.352926,
+      "snap_distance_m": 15.53
+    },
+    {
+      "point_id": "TB_092",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.494144,
+      "lon": 106.347511,
+      "snap_distance_m": 26.51
+    },
+    {
+      "point_id": "TB_093",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Phố Bùi Sĩ Tiêm",
+      "lat": 20.456235,
+      "lon": 106.335675,
+      "snap_distance_m": 75.92
+    },
+    {
+      "point_id": "TB_094",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Trần Quang Khải",
+      "lat": 20.487252,
+      "lon": 106.38082,
+      "snap_distance_m": 54.07
+    },
+    {
+      "point_id": "TB_095",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.475347,
+      "lon": 106.335367,
+      "snap_distance_m": 84.78
+    },
+    {
+      "point_id": "TB_096",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.479307,
+      "lon": 106.348196,
+      "snap_distance_m": 5.53
+    },
+    {
+      "point_id": "TB_097",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.449815,
+      "lon": 106.327076,
+      "snap_distance_m": 97.48
+    },
+    {
+      "point_id": "TB_098",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.486279,
+      "lon": 106.385745,
+      "snap_distance_m": 43.86
+    },
+    {
+      "point_id": "TB_099",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "",
+      "lat": 20.472678,
+      "lon": 106.336725,
+      "snap_distance_m": 61.58
+    },
+    {
+      "point_id": "TB_100",
+      "city": "TB",
+      "area": "TP Thái Bình",
+      "street": "Vành Đai 1 Thái Bình",
+      "lat": 20.442037,
+      "lon": 106.367853,
+      "snap_distance_m": 78.33
+    }
+  ],
+  "HN": [
+    {
+      "point_id": "HN_001",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.002627,
+      "lon": 105.898377,
+      "snap_distance_m": 1.79
+    },
+    {
+      "point_id": "HN_002",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 21.03889,
+      "lon": 105.7396,
+      "snap_distance_m": 16.76
+    },
+    {
+      "point_id": "HN_003",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.015228,
+      "lon": 105.878352,
+      "snap_distance_m": 9.9
+    },
+    {
+      "point_id": "HN_004",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Đường Phú Minh",
+      "lat": 21.065046,
+      "lon": 105.742595,
+      "snap_distance_m": 38.36
+    },
+    {
+      "point_id": "HN_005",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Phố Nguyên Xá",
+      "lat": 21.054612,
+      "lon": 105.739976,
+      "snap_distance_m": 25.41
+    },
+    {
+      "point_id": "HN_006",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "Phố Bạch Thành Phong",
+      "lat": 21.003137,
+      "lon": 105.773426,
+      "snap_distance_m": 23.89
+    },
+    {
+      "point_id": "HN_007",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 21.01235,
+      "lon": 105.772338,
+      "snap_distance_m": 32.96
+    },
+    {
+      "point_id": "HN_008",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.065246,
+      "lon": 105.886741,
+      "snap_distance_m": 5.23
+    },
+    {
+      "point_id": "HN_009",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.006468,
+      "lon": 105.900073,
+      "snap_distance_m": 32.57
+    },
+    {
+      "point_id": "HN_010",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Đường Phúc Diễn",
+      "lat": 21.040506,
+      "lon": 105.760365,
+      "snap_distance_m": 7.59
+    },
+    {
+      "point_id": "HN_011",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "Ngõ 467 Đường Lĩnh Nam",
+      "lat": 20.98367,
+      "lon": 105.882269,
+      "snap_distance_m": 23.52
+    },
+    {
+      "point_id": "HN_012",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "Ngõ 553 Đường Giải Phóng",
+      "lat": 20.98577,
+      "lon": 105.844981,
+      "snap_distance_m": 11.72
+    },
+    {
+      "point_id": "HN_013",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.045444,
+      "lon": 105.854552,
+      "snap_distance_m": 21.43
+    },
+    {
+      "point_id": "HN_014",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Đường Bờ tây sông Nhuệ",
+      "lat": 21.074778,
+      "lon": 105.771191,
+      "snap_distance_m": 28.09
+    },
+    {
+      "point_id": "HN_015",
+      "city": "HN",
+      "area": "Quận Hoàn Kiếm",
+      "street": "Phố Hàng Trống",
+      "lat": 21.030378,
+      "lon": 105.849794,
+      "snap_distance_m": 25.59
+    },
+    {
+      "point_id": "HN_016",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.961111,
+      "lon": 105.756208,
+      "snap_distance_m": 21.0
+    },
+    {
+      "point_id": "HN_017",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "",
+      "lat": 21.052984,
+      "lon": 105.779154,
+      "snap_distance_m": 6.31
+    },
+    {
+      "point_id": "HN_018",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "",
+      "lat": 21.082376,
+      "lon": 105.755745,
+      "snap_distance_m": 49.89
+    },
+    {
+      "point_id": "HN_019",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Hoa Phượng",
+      "lat": 21.046821,
+      "lon": 105.916907,
+      "snap_distance_m": 3.65
+    },
+    {
+      "point_id": "HN_020",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.021511,
+      "lon": 105.882776,
+      "snap_distance_m": 44.86
+    },
+    {
+      "point_id": "HN_021",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.066931,
+      "lon": 105.848677,
+      "snap_distance_m": 250.93
+    },
+    {
+      "point_id": "HN_022",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.956643,
+      "lon": 105.773014,
+      "snap_distance_m": 11.25
+    },
+    {
+      "point_id": "HN_023",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.939529,
+      "lon": 105.734602,
+      "snap_distance_m": 17.1
+    },
+    {
+      "point_id": "HN_024",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "",
+      "lat": 20.970838,
+      "lon": 105.888117,
+      "snap_distance_m": 81.99
+    },
+    {
+      "point_id": "HN_025",
+      "city": "HN",
+      "area": "Quận Thanh Xuân",
+      "street": "",
+      "lat": 20.991817,
+      "lon": 105.801493,
+      "snap_distance_m": 17.91
+    },
+    {
+      "point_id": "HN_026",
+      "city": "HN",
+      "area": "Quận Hai Bà Trưng",
+      "street": "Ngách 523/26 Phố Minh Khai",
+      "lat": 21.004022,
+      "lon": 105.868739,
+      "snap_distance_m": 1.59
+    },
+    {
+      "point_id": "HN_027",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.008317,
+      "lon": 105.894627,
+      "snap_distance_m": 49.23
+    },
+    {
+      "point_id": "HN_028",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.94937,
+      "lon": 105.773132,
+      "snap_distance_m": 18.58
+    },
+    {
+      "point_id": "HN_029",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "",
+      "lat": 20.953779,
+      "lon": 105.881949,
+      "snap_distance_m": 56.02
+    },
+    {
+      "point_id": "HN_030",
+      "city": "HN",
+      "area": "Quận Hoàn Kiếm",
+      "street": "",
+      "lat": 21.02939,
+      "lon": 105.847272,
+      "snap_distance_m": 20.14
+    },
+    {
+      "point_id": "HN_031",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Ngõ 27 Phố Kiều Mai",
+      "lat": 21.041357,
+      "lon": 105.753715,
+      "snap_distance_m": 1.18
+    },
+    {
+      "point_id": "HN_032",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.936179,
+      "lon": 105.782245,
+      "snap_distance_m": 28.84
+    },
+    {
+      "point_id": "HN_033",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Hoa Phượng 1",
+      "lat": 21.055085,
+      "lon": 105.914296,
+      "snap_distance_m": 7.59
+    },
+    {
+      "point_id": "HN_034",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Ngõ 216 Đường Cổ Linh",
+      "lat": 21.023282,
+      "lon": 105.901952,
+      "snap_distance_m": 1.93
+    },
+    {
+      "point_id": "HN_035",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.014095,
+      "lon": 105.922109,
+      "snap_distance_m": 138.44
+    },
+    {
+      "point_id": "HN_036",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.937172,
+      "lon": 105.75894,
+      "snap_distance_m": 23.41
+    },
+    {
+      "point_id": "HN_037",
+      "city": "HN",
+      "area": "Quận Cầu Giấy",
+      "street": "",
+      "lat": 21.045822,
+      "lon": 105.802841,
+      "snap_distance_m": 4.76
+    },
+    {
+      "point_id": "HN_038",
+      "city": "HN",
+      "area": "Quận Cầu Giấy",
+      "street": "",
+      "lat": 21.043261,
+      "lon": 105.799552,
+      "snap_distance_m": 5.31
+    },
+    {
+      "point_id": "HN_039",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Ngách 11/2 Đường Yên Nội",
+      "lat": 21.083679,
+      "lon": 105.750808,
+      "snap_distance_m": 3.19
+    },
+    {
+      "point_id": "HN_040",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "",
+      "lat": 21.073964,
+      "lon": 105.780999,
+      "snap_distance_m": 17.29
+    },
+    {
+      "point_id": "HN_041",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Phố Tân Phong",
+      "lat": 21.076542,
+      "lon": 105.765652,
+      "snap_distance_m": 4.4
+    },
+    {
+      "point_id": "HN_042",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 20.989387,
+      "lon": 105.758655,
+      "snap_distance_m": 51.62
+    },
+    {
+      "point_id": "HN_043",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "Đường Đại Việt",
+      "lat": 21.006497,
+      "lon": 105.746725,
+      "snap_distance_m": 17.48
+    },
+    {
+      "point_id": "HN_044",
+      "city": "HN",
+      "area": "Quận Hai Bà Trưng",
+      "street": "",
+      "lat": 21.016017,
+      "lon": 105.84326,
+      "snap_distance_m": 155.03
+    },
+    {
+      "point_id": "HN_045",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Đường Nguyễn Văn Cừ",
+      "lat": 21.048687,
+      "lon": 105.882131,
+      "snap_distance_m": 4.01
+    },
+    {
+      "point_id": "HN_046",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.067247,
+      "lon": 105.898015,
+      "snap_distance_m": 15.16
+    },
+    {
+      "point_id": "HN_047",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "Lối vào sân xe buýt (Làn 1)",
+      "lat": 20.979736,
+      "lon": 105.841359,
+      "snap_distance_m": 14.61
+    },
+    {
+      "point_id": "HN_048",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.943487,
+      "lon": 105.730032,
+      "snap_distance_m": 49.74
+    },
+    {
+      "point_id": "HN_049",
+      "city": "HN",
+      "area": "Quận Tây Hồ",
+      "street": "",
+      "lat": 21.06832,
+      "lon": 105.805614,
+      "snap_distance_m": 7.0
+    },
+    {
+      "point_id": "HN_050",
+      "city": "HN",
+      "area": "Quận Cầu Giấy",
+      "street": "Phố Hoàng Đạo Thúy",
+      "lat": 21.008194,
+      "lon": 105.801839,
+      "snap_distance_m": 6.59
+    },
+    {
+      "point_id": "HN_051",
+      "city": "HN",
+      "area": "Quận Ba Đình",
+      "street": "",
+      "lat": 21.027268,
+      "lon": 105.821132,
+      "snap_distance_m": 29.5
+    },
+    {
+      "point_id": "HN_052",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.026648,
+      "lon": 105.92143,
+      "snap_distance_m": 21.66
+    },
+    {
+      "point_id": "HN_053",
+      "city": "HN",
+      "area": "Quận Cầu Giấy",
+      "street": "",
+      "lat": 21.043549,
+      "lon": 105.787294,
+      "snap_distance_m": 67.43
+    },
+    {
+      "point_id": "HN_054",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "",
+      "lat": 21.093087,
+      "lon": 105.772746,
+      "snap_distance_m": 298.93
+    },
+    {
+      "point_id": "HN_055",
+      "city": "HN",
+      "area": "Nội thành Hà Nội",
+      "street": "",
+      "lat": 21.106058,
+      "lon": 105.743968,
+      "snap_distance_m": 292.94
+    },
+    {
+      "point_id": "HN_056",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.028383,
+      "lon": 105.874345,
+      "snap_distance_m": 18.56
+    },
+    {
+      "point_id": "HN_057",
+      "city": "HN",
+      "area": "Quận Tây Hồ",
+      "street": "",
+      "lat": 21.076388,
+      "lon": 105.838808,
+      "snap_distance_m": 234.3
+    },
+    {
+      "point_id": "HN_058",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.017854,
+      "lon": 105.8834,
+      "snap_distance_m": 28.81
+    },
+    {
+      "point_id": "HN_059",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "Ngõ 80 Đường La Nội",
+      "lat": 20.979563,
+      "lon": 105.74942,
+      "snap_distance_m": 28.42
+    },
+    {
+      "point_id": "HN_060",
+      "city": "HN",
+      "area": "Quận Tây Hồ",
+      "street": "",
+      "lat": 21.07999,
+      "lon": 105.823797,
+      "snap_distance_m": 48.87
+    },
+    {
+      "point_id": "HN_061",
+      "city": "HN",
+      "area": "Quận Tây Hồ",
+      "street": "UNIS Road",
+      "lat": 21.076371,
+      "lon": 105.807665,
+      "snap_distance_m": 130.69
+    },
+    {
+      "point_id": "HN_062",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Phố Bắc Cầu",
+      "lat": 21.078902,
+      "lon": 105.845346,
+      "snap_distance_m": 92.58
+    },
+    {
+      "point_id": "HN_063",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "",
+      "lat": 20.9546,
+      "lon": 105.844778,
+      "snap_distance_m": 25.61
+    },
+    {
+      "point_id": "HN_064",
+      "city": "HN",
+      "area": "Quận Đống Đa",
+      "street": "",
+      "lat": 21.012402,
+      "lon": 105.822741,
+      "snap_distance_m": 9.48
+    },
+    {
+      "point_id": "HN_065",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "",
+      "lat": 21.058103,
+      "lon": 105.760375,
+      "snap_distance_m": 58.16
+    },
+    {
+      "point_id": "HN_066",
+      "city": "HN",
+      "area": "Quận Thanh Xuân",
+      "street": "",
+      "lat": 21.006504,
+      "lon": 105.803363,
+      "snap_distance_m": 19.17
+    },
+    {
+      "point_id": "HN_067",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.04406,
+      "lon": 105.933766,
+      "snap_distance_m": 50.44
+    },
+    {
+      "point_id": "HN_068",
+      "city": "HN",
+      "area": "Quận Hoàn Kiếm",
+      "street": "Phố Đinh Tiên Hoàng",
+      "lat": 21.026675,
+      "lon": 105.853462,
+      "snap_distance_m": 34.03
+    },
+    {
+      "point_id": "HN_069",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.956572,
+      "lon": 105.771613,
+      "snap_distance_m": 23.94
+    },
+    {
+      "point_id": "HN_070",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Phố Ngọa Long",
+      "lat": 21.050546,
+      "lon": 105.744602,
+      "snap_distance_m": 6.93
+    },
+    {
+      "point_id": "HN_071",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 21.032507,
+      "lon": 105.743278,
+      "snap_distance_m": 24.73
+    },
+    {
+      "point_id": "HN_072",
+      "city": "HN",
+      "area": "Quận Đống Đa",
+      "street": "Ngách 1194/90 Đường Láng",
+      "lat": 21.026714,
+      "lon": 105.800667,
+      "snap_distance_m": 41.45
+    },
+    {
+      "point_id": "HN_073",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Đường Tây Tựu",
+      "lat": 21.082825,
+      "lon": 105.733697,
+      "snap_distance_m": 262.89
+    },
+    {
+      "point_id": "HN_074",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 20.984687,
+      "lon": 105.765837,
+      "snap_distance_m": 12.49
+    },
+    {
+      "point_id": "HN_075",
+      "city": "HN",
+      "area": "Quận Ba Đình",
+      "street": "Phố Phạm Huy Thông",
+      "lat": 21.02777,
+      "lon": 105.810116,
+      "snap_distance_m": 7.62
+    },
+    {
+      "point_id": "HN_076",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.939346,
+      "lon": 105.740908,
+      "snap_distance_m": 235.97
+    },
+    {
+      "point_id": "HN_077",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "Ngõ 110 Phố Nam Dư",
+      "lat": 20.986118,
+      "lon": 105.886049,
+      "snap_distance_m": 21.47
+    },
+    {
+      "point_id": "HN_078",
+      "city": "HN",
+      "area": "Quận Tây Hồ",
+      "street": "Phố Từ Hoa",
+      "lat": 21.059677,
+      "lon": 105.82996,
+      "snap_distance_m": 85.67
+    },
+    {
+      "point_id": "HN_079",
+      "city": "HN",
+      "area": "Quận Thanh Xuân",
+      "street": "",
+      "lat": 20.990769,
+      "lon": 105.823285,
+      "snap_distance_m": 49.73
+    },
+    {
+      "point_id": "HN_080",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Ngách 11 Ngõ Thống Nhất",
+      "lat": 21.011468,
+      "lon": 105.894356,
+      "snap_distance_m": 46.93
+    },
+    {
+      "point_id": "HN_081",
+      "city": "HN",
+      "area": "Quận Hoàn Kiếm",
+      "street": "",
+      "lat": 21.035957,
+      "lon": 105.844991,
+      "snap_distance_m": 5.42
+    },
+    {
+      "point_id": "HN_082",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Đường Nguyễn Văn Linh",
+      "lat": 21.046161,
+      "lon": 105.894257,
+      "snap_distance_m": 103.99
+    },
+    {
+      "point_id": "HN_083",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.030912,
+      "lon": 105.9063,
+      "snap_distance_m": 9.51
+    },
+    {
+      "point_id": "HN_084",
+      "city": "HN",
+      "area": "Quận Tây Hồ",
+      "street": "Đường Lạc Long Quân",
+      "lat": 21.067933,
+      "lon": 105.81124,
+      "snap_distance_m": 2.66
+    },
+    {
+      "point_id": "HN_085",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Ngõ 51 Đường Gia Thượng",
+      "lat": 21.071132,
+      "lon": 105.880362,
+      "snap_distance_m": 3.58
+    },
+    {
+      "point_id": "HN_086",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 20.998856,
+      "lon": 105.898584,
+      "snap_distance_m": 37.45
+    },
+    {
+      "point_id": "HN_087",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.051402,
+      "lon": 105.876444,
+      "snap_distance_m": 26.73
+    },
+    {
+      "point_id": "HN_088",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "",
+      "lat": 21.06205,
+      "lon": 105.772634,
+      "snap_distance_m": 20.59
+    },
+    {
+      "point_id": "HN_089",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 21.025895,
+      "lon": 105.768531,
+      "snap_distance_m": 61.18
+    },
+    {
+      "point_id": "HN_090",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.030836,
+      "lon": 105.910123,
+      "snap_distance_m": 11.64
+    },
+    {
+      "point_id": "HN_091",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.050398,
+      "lon": 105.871382,
+      "snap_distance_m": 20.8
+    },
+    {
+      "point_id": "HN_092",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "Đường Dương Nội",
+      "lat": 20.977967,
+      "lon": 105.746564,
+      "snap_distance_m": 31.87
+    },
+    {
+      "point_id": "HN_093",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "",
+      "lat": 20.989977,
+      "lon": 105.894428,
+      "snap_distance_m": 16.18
+    },
+    {
+      "point_id": "HN_094",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 21.025636,
+      "lon": 105.758169,
+      "snap_distance_m": 136.24
+    },
+    {
+      "point_id": "HN_095",
+      "city": "HN",
+      "area": "Quận Thanh Xuân",
+      "street": "Phố Vương Thừa Vũ",
+      "lat": 21.000613,
+      "lon": 105.822302,
+      "snap_distance_m": 32.61
+    },
+    {
+      "point_id": "HN_096",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "Bắc Linh Đàm",
+      "lat": 20.970331,
+      "lon": 105.829642,
+      "snap_distance_m": 8.04
+    },
+    {
+      "point_id": "HN_097",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "",
+      "lat": 21.09151,
+      "lon": 105.763168,
+      "snap_distance_m": 293.4
+    },
+    {
+      "point_id": "HN_098",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Đường Bát Khối",
+      "lat": 21.023616,
+      "lon": 105.886642,
+      "snap_distance_m": 3.96
+    },
+    {
+      "point_id": "HN_099",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.984766,
+      "lon": 105.79062,
+      "snap_distance_m": 0.0
+    },
+    {
+      "point_id": "HN_100",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.927626,
+      "lon": 105.724287,
+      "snap_distance_m": 14.85
+    },
+    {
+      "point_id": "HN_101",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 21.008322,
+      "lon": 105.766619,
+      "snap_distance_m": 14.36
+    },
+    {
+      "point_id": "HN_102",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Ngõ 85 Đường Bát Khối",
+      "lat": 21.026901,
+      "lon": 105.886161,
+      "snap_distance_m": 18.77
+    },
+    {
+      "point_id": "HN_103",
+      "city": "HN",
+      "area": "Quận Tây Hồ",
+      "street": "Ngõ 69 Phố Tứ Liên",
+      "lat": 21.068017,
+      "lon": 105.831612,
+      "snap_distance_m": 4.74
+    },
+    {
+      "point_id": "HN_104",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "Phố Thanh Đàm",
+      "lat": 20.995091,
+      "lon": 105.886541,
+      "snap_distance_m": 6.25
+    },
+    {
+      "point_id": "HN_105",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.01726,
+      "lon": 105.884193,
+      "snap_distance_m": 75.02
+    },
+    {
+      "point_id": "HN_106",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.050859,
+      "lon": 105.87438,
+      "snap_distance_m": 9.63
+    },
+    {
+      "point_id": "HN_107",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.960245,
+      "lon": 105.774963,
+      "snap_distance_m": 0.76
+    },
+    {
+      "point_id": "HN_108",
+      "city": "HN",
+      "area": "Quận Đống Đa",
+      "street": "Ngõ 1118 Đường Láng",
+      "lat": 21.024913,
+      "lon": 105.798537,
+      "snap_distance_m": 8.31
+    },
+    {
+      "point_id": "HN_109",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "",
+      "lat": 20.986192,
+      "lon": 105.825749,
+      "snap_distance_m": 42.51
+    },
+    {
+      "point_id": "HN_110",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.041822,
+      "lon": 105.888777,
+      "snap_distance_m": 13.86
+    },
+    {
+      "point_id": "HN_111",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Ngõ 76 Phố Hoàng Thế Thiện",
+      "lat": 21.039091,
+      "lon": 105.906902,
+      "snap_distance_m": 14.03
+    },
+    {
+      "point_id": "HN_112",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Ngách 157/2 Phố Đức Giang",
+      "lat": 21.069656,
+      "lon": 105.881435,
+      "snap_distance_m": 4.76
+    },
+    {
+      "point_id": "HN_113",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.052724,
+      "lon": 105.929384,
+      "snap_distance_m": 29.6
+    },
+    {
+      "point_id": "HN_114",
+      "city": "HN",
+      "area": "Quận Hai Bà Trưng",
+      "street": "Phố Nguyễn Bỉnh Khiêm",
+      "lat": 21.014776,
+      "lon": 105.848353,
+      "snap_distance_m": 27.07
+    },
+    {
+      "point_id": "HN_115",
+      "city": "HN",
+      "area": "Quận Ba Đình",
+      "street": "",
+      "lat": 21.037044,
+      "lon": 105.827355,
+      "snap_distance_m": 4.77
+    },
+    {
+      "point_id": "HN_116",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.993083,
+      "lon": 105.740093,
+      "snap_distance_m": 4.07
+    },
+    {
+      "point_id": "HN_117",
+      "city": "HN",
+      "area": "Quận Cầu Giấy",
+      "street": "",
+      "lat": 21.043548,
+      "lon": 105.773004,
+      "snap_distance_m": 73.4
+    },
+    {
+      "point_id": "HN_118",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "",
+      "lat": 20.983933,
+      "lon": 105.894418,
+      "snap_distance_m": 23.03
+    },
+    {
+      "point_id": "HN_119",
+      "city": "HN",
+      "area": "Quận Hai Bà Trưng",
+      "street": "Phố Tô Hiến Thành",
+      "lat": 21.013558,
+      "lon": 105.850947,
+      "snap_distance_m": 3.01
+    },
+    {
+      "point_id": "HN_120",
+      "city": "HN",
+      "area": "Quận Tây Hồ",
+      "street": "",
+      "lat": 21.081095,
+      "lon": 105.827159,
+      "snap_distance_m": 10.92
+    },
+    {
+      "point_id": "HN_121",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "",
+      "lat": 20.928585,
+      "lon": 105.722189,
+      "snap_distance_m": 116.31
+    },
+    {
+      "point_id": "HN_122",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Ngõ 101 Đường Gia Thượng",
+      "lat": 21.075265,
+      "lon": 105.88829,
+      "snap_distance_m": 151.13
+    },
+    {
+      "point_id": "HN_123",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Phố Lưu Khánh Đàm",
+      "lat": 21.059994,
+      "lon": 105.911056,
+      "snap_distance_m": 40.19
+    },
+    {
+      "point_id": "HN_124",
+      "city": "HN",
+      "area": "Quận Ba Đình",
+      "street": "",
+      "lat": 21.035644,
+      "lon": 105.830685,
+      "snap_distance_m": 8.53
+    },
+    {
+      "point_id": "HN_125",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.058114,
+      "lon": 105.92226,
+      "snap_distance_m": 47.53
+    },
+    {
+      "point_id": "HN_126",
+      "city": "HN",
+      "area": "Quận Hai Bà Trưng",
+      "street": "Ngách 40/16 phố Tạ Quang Bửu",
+      "lat": 21.006789,
+      "lon": 105.846607,
+      "snap_distance_m": 3.6
+    },
+    {
+      "point_id": "HN_127",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 21.021658,
+      "lon": 105.768666,
+      "snap_distance_m": 42.13
+    },
+    {
+      "point_id": "HN_128",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.021233,
+      "lon": 105.877402,
+      "snap_distance_m": 48.35
+    },
+    {
+      "point_id": "HN_129",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.049928,
+      "lon": 105.854781,
+      "snap_distance_m": 65.8
+    },
+    {
+      "point_id": "HN_130",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.020072,
+      "lon": 105.903528,
+      "snap_distance_m": 13.05
+    },
+    {
+      "point_id": "HN_131",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Phố Viên",
+      "lat": 21.06738,
+      "lon": 105.772602,
+      "snap_distance_m": 1.66
+    },
+    {
+      "point_id": "HN_132",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Hẻm 205/53/54 Đường Xuân Đỉnh",
+      "lat": 21.067727,
+      "lon": 105.79537,
+      "snap_distance_m": 9.4
+    },
+    {
+      "point_id": "HN_133",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "Đường Chiến Thắng",
+      "lat": 20.966885,
+      "lon": 105.762878,
+      "snap_distance_m": 8.58
+    },
+    {
+      "point_id": "HN_134",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Ngõ 47 Phố Hoàng Minh Đạo",
+      "lat": 21.048046,
+      "lon": 105.886677,
+      "snap_distance_m": 14.89
+    },
+    {
+      "point_id": "HN_135",
+      "city": "HN",
+      "area": "Quận Hoàng Mai",
+      "street": "Phố Nam Dư",
+      "lat": 20.987637,
+      "lon": 105.888538,
+      "snap_distance_m": 1.98
+    },
+    {
+      "point_id": "HN_136",
+      "city": "HN",
+      "area": "Quận Nam Từ Liêm",
+      "street": "",
+      "lat": 20.99682,
+      "lon": 105.748451,
+      "snap_distance_m": 30.06
+    },
+    {
+      "point_id": "HN_137",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Đường Đức Thắng",
+      "lat": 21.076285,
+      "lon": 105.777434,
+      "snap_distance_m": 100.97
+    },
+    {
+      "point_id": "HN_138",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.069265,
+      "lon": 105.886612,
+      "snap_distance_m": 30.8
+    },
+    {
+      "point_id": "HN_139",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "Ngõ 36 Đường Nguyễn Đạo An",
+      "lat": 21.054587,
+      "lon": 105.76059,
+      "snap_distance_m": 12.75
+    },
+    {
+      "point_id": "HN_140",
+      "city": "HN",
+      "area": "Quận Bắc Từ Liêm",
+      "street": "",
+      "lat": 21.060715,
+      "lon": 105.749676,
+      "snap_distance_m": 149.79
+    },
+    {
+      "point_id": "HN_141",
+      "city": "HN",
+      "area": "Quận Cầu Giấy",
+      "street": "Ngõ 16 Phố Phan Văn Trường",
+      "lat": 21.040806,
+      "lon": 105.78674,
+      "snap_distance_m": 6.31
+    },
+    {
+      "point_id": "HN_142",
+      "city": "HN",
+      "area": "Quận Hoàn Kiếm",
+      "street": "Đường Trần Quang Khải",
+      "lat": 21.031099,
+      "lon": 105.856632,
+      "snap_distance_m": 0.9
+    },
+    {
+      "point_id": "HN_143",
+      "city": "HN",
+      "area": "Quận Hai Bà Trưng",
+      "street": "Phố Lê Thanh Nghị",
+      "lat": 21.001797,
+      "lon": 105.842382,
+      "snap_distance_m": 26.9
+    },
+    {
+      "point_id": "HN_144",
+      "city": "HN",
+      "area": "Quận Thanh Xuân",
+      "street": "Ngõ 583 Phố Vũ Tông Phan",
+      "lat": 20.98793,
+      "lon": 105.818116,
+      "snap_distance_m": 28.78
+    },
+    {
+      "point_id": "HN_145",
+      "city": "HN",
+      "area": "Quận Cầu Giấy",
+      "street": "Ngách 34 Ngõ 232 Yên Hòa",
+      "lat": 21.024166,
+      "lon": 105.792241,
+      "snap_distance_m": 3.03
+    },
+    {
+      "point_id": "HN_146",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "Phố Đào Văn Tập",
+      "lat": 21.054597,
+      "lon": 105.911217,
+      "snap_distance_m": 13.49
+    },
+    {
+      "point_id": "HN_147",
+      "city": "HN",
+      "area": "Quận Hà Đông",
+      "street": "LK6A",
+      "lat": 20.986099,
+      "lon": 105.785128,
+      "snap_distance_m": 24.92
+    },
+    {
+      "point_id": "HN_148",
+      "city": "HN",
+      "area": "Quận Hoàn Kiếm",
+      "street": "Phố Mã Mây",
+      "lat": 21.034743,
+      "lon": 105.85344,
+      "snap_distance_m": 10.51
+    },
+    {
+      "point_id": "HN_149",
+      "city": "HN",
+      "area": "Quận Long Biên",
+      "street": "",
+      "lat": 21.03267,
+      "lon": 105.887439,
+      "snap_distance_m": 32.59
+    },
+    {
+      "point_id": "HN_150",
+      "city": "HN",
+      "area": "Quận Đống Đa",
+      "street": "Phố Ô Đồng Lầm",
+      "lat": 21.012401,
+      "lon": 105.841105,
+      "snap_distance_m": 65.81
+    }
+  ]
+}
