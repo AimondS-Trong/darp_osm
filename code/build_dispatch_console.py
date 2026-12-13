@@ -520,6 +520,52 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       margin: 0;
     }
 
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.45rem;
+      inline-size: 100%;
+    }
+
+    .scenario-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 38px;
+      padding-inline: 0.5rem;
+      gap: 0.35rem;
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      font-size: 0.88rem;
+      font-weight: 800;
+    }
+
+    .scenario-box:hover {
+      background: #f1f5f9;
+    }
+
+    .scenario-box:has(input:checked) {
+      border-color: var(--text-primary);
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--text-primary);
+    }
+
+    .scenario-box input[type="radio"] {
+      accent-color: var(--accent);
+      inline-size: 15px;
+      block-size: 15px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .scenario-box label {
+      cursor: pointer;
+      padding-block: 0.4rem;
+      flex: 1 1 auto;
+    }
+
     .field {
       display: flex;
       flex-direction: column;
@@ -788,7 +834,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <section class="card" aria-labelledby="route-detail-heading">
         <div class="map-header" style="margin-block-end:0.6rem">
           <h2 id="route-detail-heading" style="margin:0;font-size:1rem">Chi tiết Lộ trình Các xe</h2>
-          <span class="pill" id="algo-status-pill">Thuật toán: S2</span>
+          <span class="pill" id="algo-status-pill">Kịch bản: S2</span>
         </div>
         <div class="route-details-grid" id="route-details-grid"></div>
       </section>
@@ -876,10 +922,12 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       <section class="side-section" aria-labelledby="routing-heading">
         <h2 id="routing-heading" class="section-title">Hệ thống Routing</h2>
         <fieldset>
-          <legend>Thuật toán</legend>
-          <span class="radio-opt"><input type="radio" id="algo-s2" name="algo" value="S2" checked><label for="algo-s2">S2 – Cân bằng</label></span>
-          <span class="radio-opt"><input type="radio" id="algo-s1" name="algo" value="S1"><label for="algo-s1">S1 – Chi phí</label></span>
-          <span class="radio-opt"><input type="radio" id="algo-s0" name="algo" value="S0"><label for="algo-s0">S0 – AS-IS</label></span>
+          <legend>Kịch bản</legend>
+          <div class="scenario-grid">
+            <span class="scenario-box"><input type="radio" id="algo-s0" name="algo" value="S0"><label for="algo-s0">S0</label></span>
+            <span class="scenario-box"><input type="radio" id="algo-s1" name="algo" value="S1"><label for="algo-s1">S1</label></span>
+            <span class="scenario-box"><input type="radio" id="algo-s2" name="algo" value="S2" checked><label for="algo-s2">S2</label></span>
+          </div>
         </fieldset>
         <button type="button" class="btn btn-route" id="run-routing-btn">Thực hiện Routing</button>
       </section>
@@ -1397,7 +1445,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         }
       }
 
-      async function runRouting() {
+      async function runRouting(fitView = false) {
         const routeBtn = document.getElementById("run-routing-btn");
         routeBtn.setAttribute("aria-busy", "true");
         routeBtn.textContent = "Đang tìm lộ trình đường bộ...";
@@ -1464,7 +1512,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         routeBtn.removeAttribute("aria-busy");
         routeBtn.textContent = "Thực hiện Routing";
 
-        renderAll(true);
+        renderAll(fitView);
         const assignedCount = state.orders.filter((o) => o.assignedCar).length;
         announce(`Đã hoàn tất routing (${state.algo}) cho ${assignedCount}/${state.orders.length} đơn khách.`);
       }
@@ -1577,7 +1625,7 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
       function renderRouteDetails() {
         const grid = document.getElementById("route-details-grid");
         const roadTxt = state.roadSource === "osrm" ? "Đường bộ OSRM" : "Ước lượng offline";
-        document.getElementById("algo-status-pill").textContent = `Thuật toán: ${state.algo} · ${roadTxt}`;
+        document.getElementById("algo-status-pill").textContent = `Kịch bản: ${state.algo} · ${roadTxt}`;
 
         const visibleCars = state.selectedCar
           ? CAR_CONFIG.filter((c) => c.id === state.selectedCar)
@@ -1859,13 +1907,24 @@ HTML_TEMPLATE = r"""<!DOCTYPE html>
         map.setView([21.022, 105.84], 12);
       });
 
-      document.getElementById("run-routing-btn").addEventListener("click", runRouting);
+      document.querySelectorAll('input[name="algo"]').forEach((r) => {
+        r.addEventListener("change", () => {
+          state.algo = r.value;
+          if (state.orders.length > 0) {
+            runRouting(false);
+          } else {
+            renderRouteDetails();
+          }
+        });
+      });
+
+      document.getElementById("run-routing-btn").addEventListener("click", () => runRouting(false));
 
       // Init
       indexPoints();
       initGeoAndDepots();
       syncDirectionDatalists();
-      runRouting();
+      runRouting(true);
     })();
   </script>
 </body>
