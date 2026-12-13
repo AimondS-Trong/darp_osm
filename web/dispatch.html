@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bảng Điều phối &amp; Routing Xe ghép DARP</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-light: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+      --focus-ring: #1d4ed8;
+      --danger: #dc2626;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-block-size: 100dvh;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      inline-size: 1px !important;
+      block-size: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus-visible {
+      position: fixed;
+      inset-block-start: 0.75rem;
+      inset-inline-start: 0.75rem;
+      z-index: 2000;
+      background: var(--text-primary);
+      color: #ffffff;
+      padding-block: 0.5rem;
+      padding-inline: 1rem;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    :where(a:any-link, button, input, select, [tabindex]):focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+
+    /* 2-Column Workspace: Map (Left) + Side Menu (Right) */
+    .console-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 420px;
+      gap: 1rem;
+      max-inline-size: 1680px;
+      margin-inline: auto;
+      padding: 0.9rem;
+      min-block-size: 100dvh;
+      align-items: start;
+    }
+
+    @media (width < 1024px) {
+      .console-shell {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .map-column {
+      display: grid;
+      gap: 0.85rem;
+      min-inline-size: 0;
+    }
+
+    .side-menu {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1rem;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      gap: 1rem;
+      min-inline-size: 0;
+      position: sticky;
+      inset-block-start: 0.9rem;
+      max-block-size: calc(100dvh - 1.8rem);
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+    }
+
+    @media (width < 1024px) {
+      .side-menu {
+        position: static;
+        max-block-size: none;
+      }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 0.95rem;
+      box-shadow: var(--shadow-sm);
+      min-inline-size: 0;
+    }
+
+    .map-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.6rem;
+      margin-block-end: 0.65rem;
+    }
+
+    .map-header h1 {
+      margin: 0;
+      font-size: clamp(1.08rem, 1.7vw, 1.32rem);
+      line-height: 1.25;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding-block: 0.25rem;
+      padding-inline: 0.65rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+    }
+
+    .pill-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .map-frame {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+
+    #dispatch-map {
+      inline-size: 100%;
+      block-size: clamp(460px, 64dvh, 660px);
+      z-index: 1;
+    }
+
+    .stop-pin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 24px;
+      block-size: 24px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 11px;
+      font-weight: 800;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.38);
+    }
+
+    .depot-pin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      white-space: nowrap;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem 1.1rem;
+      margin-block-start: 0.6rem;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .dot {
+      inline-size: 9px;
+      block-size: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex: none;
+    }
+
+    /* Route Details Panel below Map */
+    .route-details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 0.75rem;
+    }
+
+    .route-card {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.75rem;
+      background: var(--bg-subtle);
+      display: grid;
+      gap: 0.45rem;
+    }
+
+    .route-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 700;
+      font-size: 0.88rem;
+    }
+
+    .route-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem 0.9rem;
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+    }
+
+    .seq-code {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      padding: 0.35rem 0.5rem;
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .stop-mini-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.28rem;
+      max-block-size: 200px;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+    }
+
+    .stop-mini-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.77rem;
+      padding: 0.25rem 0.45rem;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Side Menu Sections */
+    .side-section {
+      display: grid;
+      gap: 0.6rem;
+      padding-block-end: 0.9rem;
+      border-block-end: 1px solid var(--border-subtle);
+    }
+
+    .side-section:last-child {
+      padding-block-end: 0;
+      border-block-end: 0;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.95rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.45rem 0.55rem;
+      display: grid;
+      gap: 0.1rem;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .stat-val {
+      font-size: 0.94rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .booking-form {
+      display: grid;
+      gap: 0.7rem;
+    }
+
+    fieldset {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 0.45rem 0.6rem 0.55rem;
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.9rem;
+      align-items: center;
+    }
+
+    legend {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      padding-inline: 0.25rem;
+    }
+
+    .radio-opt {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      min-block-size: 28px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .radio-opt input[type="radio"] {
+      accent-color: var(--accent);
+      inline-size: 16px;
+      block-size: 16px;
+      margin: 0;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .field label {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .field input[type="text"],
+    .field input[list] {
+      inline-size: 100%;
+      min-block-size: 40px;
+      padding-block: 0.4rem;
+      padding-inline: 0.65rem;
+      border: 1px solid #64748b;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      font-size: max(1rem, 0.9rem);
+    }
+
+    .field input:user-invalid {
+      border-color: var(--danger);
+      background: #fef2f2;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      min-block-size: 36px;
+      min-inline-size: 36px;
+      padding-block: 0.35rem;
+      padding-inline: 0.75rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:hover {
+      background: #e2e8f0;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      filter: brightness(0.92);
+      background: var(--accent);
+    }
+
+    .btn-route {
+      inline-size: 100%;
+      min-block-size: 44px;
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+      font-size: 0.92rem;
+    }
+
+    .btn-route:hover {
+      background: #1e293b;
+    }
+
+    .btn-route[aria-busy="true"] {
+      opacity: 0.75;
+      cursor: progress;
+    }
+
+    .btn-sm {
+      min-block-size: 28px;
+      min-inline-size: 28px;
+      padding-block: 0.15rem;
+      padding-inline: 0.5rem;
+      font-size: 0.74rem;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: 0.45rem;
+      flex-wrap: wrap;
+    }
+
+    .form-actions .btn-primary {
+      flex: 1 1 auto;
+    }
+
+    .form-error {
+      margin: 0;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--danger);
+      min-block-size: 1.1em;
+    }
+
+    .order-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.35rem;
+      max-block-size: 190px;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+    }
+
+    .order-item {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0.35rem;
+      align-items: center;
+      padding: 0.42rem 0.55rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      font-size: 0.77rem;
+    }
+
+    .order-title {
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      align-items: center;
+    }
+
+    .order-sub {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-chip {
+      font-size: 0.7rem;
+      font-weight: 700;
+      padding: 0.08rem 0.4rem;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .status-chip.routed {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .status-chip.rejected {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.45rem;
+    }
+
+    .car-card {
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.5rem 0.6rem;
+      background: var(--bg-subtle);
+      display: grid;
+      gap: 0.25rem;
+      text-align: start;
+      cursor: pointer;
+      min-block-size: 64px;
+    }
+
+    .car-card:hover {
+      border-color: var(--border-light);
+      background: #f1f5f9;
+    }
+
+    .car-card[aria-pressed="true"] {
+      border-color: var(--text-primary);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--text-primary);
+    }
+
+    .car-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.25rem;
+      font-size: 0.82rem;
+      font-weight: 800;
+    }
+
+    .seat-bar {
+      display: inline-flex;
+      gap: 3px;
+      align-items: center;
+    }
+
+    .seat-slot {
+      inline-size: 11px;
+      block-size: 7px;
+      border-radius: 2px;
+      background: #cbd5e1;
+    }
+
+    .seat-slot.used {
+      background: var(--car-color, var(--accent));
+    }
+
+    .car-meta {
+      font-size: 0.73rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.3rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Chuyển đến bản đồ điều phối</a>
+  <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="console-shell">
+    <main id="main-content" class="map-column" tabindex="-1">
+      <section class="card" aria-labelledby="map-heading">
+        <div class="map-header">
+          <h1 id="map-heading">Bản đồ Đường bộ &amp; Lộ trình Xe ghép</h1>
+          <div class="filter-bar">
+            <button type="button" class="btn btn-sm" id="zoom-all-btn">Toàn tuyến</button>
+            <button type="button" class="btn btn-sm" id="zoom-tb-btn">Thái Bình</button>
+            <button type="button" class="btn btn-sm" id="zoom-hn-btn">Hà Nội</button>
+            <span class="pill pill-active" id="map-filter-badge">Hiển thị: Tất cả 6 xe</span>
+            <button type="button" class="btn btn-sm" id="show-all-cars-btn" hidden>Hiện tất cả xe</button>
+          </div>
+        </div>
+
+        <div class="map-frame">
+          <div id="dispatch-map" role="region" aria-label="Bản đồ đường phố tương tác OpenStreetMap / Google Maps và lộ trình xe"></div>
+        </div>
+
+        <div class="map-legend">
+          <span class="legend-item"><span class="dot" style="background:#0f172a"></span> Bãi xe (Depot TB / HN)</span>
+          <span class="legend-item"><span class="dot" style="background:#0284c7"></span> Điểm đón (P)</span>
+          <span class="legend-item"><span class="dot" style="background:#059669"></span> Điểm trả (D)</span>
+          <span class="legend-item"><span class="dot" style="background:#64748b"></span> Đơn chờ routing</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="route-detail-heading">
+        <div class="map-header" style="margin-block-end:0.6rem">
+          <h2 id="route-detail-heading" style="margin:0;font-size:1rem">Chi tiết Lộ trình Các xe</h2>
+          <span class="pill" id="algo-status-pill">Thuật toán: S2</span>
+        </div>
+        <div class="route-details-grid" id="route-details-grid"></div>
+      </section>
+    </main>
+
+    <aside class="side-menu" aria-label="Bảng điều khiển nhận đơn và routing">
+      <section class="side-section" aria-labelledby="stats-heading">
+        <h2 id="stats-heading" class="section-title">Thông số khách hàng hiện tại</h2>
+        <div class="stats-strip" id="customer-stats">
+          <div class="stat-box">
+            <span class="stat-label">Đơn / Ghế</span>
+            <span class="stat-val" id="stat-orders">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Đã xếp / Chờ</span>
+            <span class="stat-val" id="stat-assigned">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Tổng km / Chi phí</span>
+            <span class="stat-val" id="stat-cost">0 km</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="side-section" aria-labelledby="booking-heading">
+        <h2 id="booking-heading" class="section-title">Nhập địa chỉ khách</h2>
+        <form id="booking-form" class="booking-form" aria-labelledby="booking-heading" novalidate>
+          <fieldset>
+            <legend>Chiều đi</legend>
+            <span class="radio-opt">
+              <input type="radio" id="dir-tb-hn" name="direction" value="TB_TO_HN" checked>
+              <label for="dir-tb-hn">Thái Bình → Hà Nội</label>
+            </span>
+            <span class="radio-opt">
+              <input type="radio" id="dir-hn-tb" name="direction" value="HN_TO_TB">
+              <label for="dir-hn-tb">Hà Nội → Thái Bình</label>
+            </span>
+          </fieldset>
+
+          <div class="field">
+            <label for="pickup-input">Điểm đón</label>
+            <input id="pickup-input" name="pickup" list="pickup-list" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Chọn hoặc gõ mã điểm / tên đường..." required>
+            <datalist id="pickup-list"></datalist>
+          </div>
+
+          <div class="field">
+            <label for="dropoff-input">Điểm trả</label>
+            <input id="dropoff-input" name="dropoff" list="dropoff-list" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Chọn hoặc gõ mã điểm / quận..." required>
+            <datalist id="dropoff-list"></datalist>
+          </div>
+
+          <div style="display:grid;grid-template-columns:auto 1fr;gap:0.6rem;align-items:end">
+            <fieldset>
+              <legend>Số ghế</legend>
+              <span class="radio-opt"><input type="radio" id="seats-1" name="seats" value="1" checked><label for="seats-1">1</label></span>
+              <span class="radio-opt"><input type="radio" id="seats-2" name="seats" value="2"><label for="seats-2">2</label></span>
+              <span class="radio-opt"><input type="radio" id="seats-3" name="seats" value="3"><label for="seats-3">3</label></span>
+            </fieldset>
+            <div class="field">
+              <label for="customer-name">Tên khách</label>
+              <input id="customer-name" name="customer_name" type="text" autocomplete="name" placeholder="VD: Nguyễn Văn A">
+            </div>
+          </div>
+
+          <p class="form-error" id="form-error" role="alert"></p>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Thêm đơn khách</button>
+            <button type="button" class="btn" id="add-sample-btn">+ Đơn mẫu</button>
+            <button type="button" class="btn" id="clear-orders-btn">Xóa hết</button>
+          </div>
+        </form>
+
+        <ul class="order-list" id="order-list" aria-label="Danh sách đơn khách hiện tại"></ul>
+      </section>
+
+      <section class="side-section" aria-labelledby="fleet-heading">
+        <h2 id="fleet-heading" class="section-title">
+          <span>Tình trạng ghế mỗi xe</span>
+          <span style="font-size:0.74rem;font-weight:600;color:var(--text-secondary)">Bấm xe để lọc</span>
+        </h2>
+        <div class="fleet-grid" id="fleet-cards"></div>
+      </section>
+
+      <section class="side-section" aria-labelledby="routing-heading">
+        <h2 id="routing-heading" class="section-title">Hệ thống Routing</h2>
+        <fieldset>
+          <legend>Thuật toán</legend>
+          <span class="radio-opt"><input type="radio" id="algo-s2" name="algo" value="S2" checked><label for="algo-s2">S2 – Cân bằng</label></span>
+          <span class="radio-opt"><input type="radio" id="algo-s1" name="algo" value="S1"><label for="algo-s1">S1 – Chi phí</label></span>
+          <span class="radio-opt"><input type="radio" id="algo-s0" name="algo" value="S0"><label for="algo-s0">S0 – AS-IS</label></span>
+        </fieldset>
+        <button type="button" class="btn btn-route" id="run-routing-btn">Thực hiện Routing</button>
+      </section>
+    </aside>
+  </div>
+
+  <script id="dispatch-data" type="application/json">{"depots":{"TB":{"point_id":"DEPOT_TB","city":"TB","area":"Bãi xe TP Thái Bình","street":"TP Thái Bình","lat":20.4463,"lon":106.3366},"HN":{"point_id":"DEPOT_HN","city":"HN","area":"Bãi xe Nội thành Hà Nội","street":"Nội thành Hà Nội","lat":20.9805,"lon":105.8415}},"geo":{"TB":[{"name":"TP Thai Binh cu","rings":[[[106.2961,20.4446],[106.3017,20.4554],[106.3149,20.4725],[106.3217,20.4796],[106.3294,20.4827],[106.3334,20.4825],[106.3398,20.5015],[106.3439,20.496],[106.3467,20.4965],[106.3499,20.4959],[106.3518,20.4975],[106.3557,20.4981],[106.3596,20.5009],[106.3602,20.5044],[106.3644,20.5061],[106.3686,20.5013],[106.3739,20.5025],[106.3765,20.4986],[106.3767,20.4947],[106.3771,20.4913],[106.381,20.4892],[106.3871,20.4863],[106.3857,20.4787],[106.3841,20.471],[106.3841,20.47],[106.3845,20.4668],[106.3836,20.4641],[106.3853,20.4633],[106.3837,20.4613],[106.3855,20.4601],[106.3839,20.4584],[106.386,20.4559],[106.3847,20.4534],[106.3815,20.4543],[106.3786,20.4526],[106.3916,20.4461],[106.3928,20.4435],[106.3926,20.439],[106.3936,20.4359],[106.3957,20.4313],[106.3841,20.429],[106.3695,20.4284],[106.3637,20.4289],[106.3553,20.4243],[106.3471,20.4169],[106.3367,20.4069],[106.336,20.4033],[106.3316,20.4004],[106.3222,20.4014],[106.3194,20.402],[106.3165,20.4043],[106.3151,20.4065],[106.3191,20.4111],[106.3182,20.4149],[106.3172,20.4166],[106.3178,20.4185],[106.3178,20.4202],[106.3164,20.4242],[106.3154,20.4244],[106.3149,20.4265],[106.3128,20.4299],[106.3124,20.433],[106.3111,20.4353],[106.3004,20.4376],[106.3003,20.4401],[106.2961,20.4446]]]}],"HN":[{"name":"Quận Hoàn Kiếm","rings":[[[105.8409,21.0211],[105.841,21.0233],[105.841,21.0259],[105.841,21.0272],[105.8416,21.0276],[105.8416,21.0289],[105.8441,21.0301],[105.8438,21.0317],[105.8438,21.0327],[105.844,21.033],[105.8441,21.0351],[105.8444,21.0365],[105.8446,21.0378],[105.8452,21.0393],[105.8455,21.0395],[105.8459,21.0399],[105.8464,21.0398],[105.8469,21.0398],[105.8473,21.0399],[105.8478,21.0401],[105.8491,21.0404],[105.8496,21.0406],[105.8499,21.0407],[105.8512,21.0404],[105.8628,21.0339],[105.8664,21.0236],[105.8621,21.0185],[105.8608,21.0184],[105.8567,21.0188],[105.8558,21.0189],[105.8551,21.0184],[105.8534,21.0183],[105.8524,21.0187],[105.8509,21.0184],[105.8503,21.0192],[105.8501,21.019],[105.8488,21.0188],[105.8472,21.0195],[105.8466,21.0197],[105.845,21.02],[105.8428,21.0207],[105.8411,21.0213],[105.8409,21.0211]]]},{"name":"Quận Ba Đình","rings":[[[105.8014,21.0302],[105.8056,21.0356],[105.8063,21.0396],[105.8061,21.0459],[105.8076,21.0474],[105.8091,21.047],[105.8106,21.0463],[105.8125,21.0448],[105.8129,21.0444],[105.8144,21.0431],[105.8209,21.0419],[105.8285,21.0395],[105.8314,21.0417],[105.8351,21.0418],[105.8359,21.043],[105.837,21.0469],[105.8405,21.0503],[105.8448,21.0499],[105.8504,21.049],[105.8499,21.0407],[105.8479,21.0401],[105.8468,21.0398],[105.8456,21.0399],[105.8446,21.0377],[105.8442,21.0337],[105.8442,21.0316],[105.8412,21.0288],[105.8406,21.0287],[105.8391,21.0296],[105.8378,21.0295],[105.837,21.0302],[105.8336,21.0306],[105.8316,21.0314],[105.83,21.0321],[105.828,21.0306],[105.8203,21.024],[105.8201,21.0216],[105.8191,21.0194],[105.818,21.018],[105.8133,21.0174],[105.812,21.0216],[105.8096,21.0253],[105.8059,21.0277],[105.8014,21.0302]]]},{"name":"Quận Đống Đa","rings":[[[105.7976,21.0247],[105.7995,21.0281],[105.8052,21.0281],[105.8077,21.0259],[105.8101,21.026],[105.812,21.0221],[105.8113,21.0201],[105.8166,21.0169],[105.818,21.018],[105.8193,21.019],[105.8193,21.0201],[105.8203,21.022],[105.8198,21.0234],[105.8272,21.0295],[105.8283,21.0309],[105.8299,21.0318],[105.8318,21.0306],[105.833,21.0313],[105.8336,21.0306],[105.8358,21.0305],[105.8373,21.0297],[105.8379,21.0296],[105.8384,21.0297],[105.8398,21.0284],[105.8408,21.0285],[105.8412,21.0286],[105.8411,21.0274],[105.8412,21.0248],[105.8409,21.0192],[105.8414,21.0188],[105.8413,21.0162],[105.8414,21.0049],[105.8413,21.0012],[105.8416,20.9977],[105.8377,20.9987],[105.833,20.9996],[105.8274,21.0013],[105.822,21.0026],[105.8166,21.0052],[105.814,21.0085],[105.8085,21.0121],[105.8041,21.0158],[105.801,21.0208],[105.798,21.0238],[105.7976,21.0247]]]},{"name":"Quận Hai Bà Trưng","rings":[[[105.8409,21.0192],[105.8428,21.0207],[105.8456,21.0199],[105.8473,21.0197],[105.8493,21.0187],[105.8503,21.0191],[105.8516,21.0183],[105.8529,21.0184],[105.8556,21.0185],[105.8564,21.019],[105.8609,21.0184],[105.8707,21.0147],[105.8787,21.0064],[105.88,21.0007],[105.8754,21.0022],[105.8772,21.0006],[105.878,20.9973],[105.874,20.9943],[105.871,20.9931],[105.8636,20.9957],[105.8626,20.9929],[105.8615,20.9949],[105.8609,20.9954],[105.8581,20.9941],[105.856,20.9942],[105.855,20.994],[105.8542,20.9941],[105.852,20.9941],[105.8513,20.9937],[105.8507,20.9926],[105.8516,20.9909],[105.8503,20.9902],[105.849,20.9901],[105.8484,20.9907],[105.8469,20.9911],[105.8457,20.9925],[105.8434,20.9934],[105.8412,20.993],[105.8427,20.9973],[105.8413,21.0012],[105.8414,21.0046],[105.8413,21.0153],[105.8412,21.0169],[105.8412,21.0191],[105.8409,21.0192]]]},{"name":"Quận Tây Hồ","rings":[[[105.7918,21.0902],[105.8158,21.0955],[105.8379,21.0837],[105.8469,21.0555],[105.8451,21.0503],[105.8432,21.0492],[105.8405,21.0503],[105.839,21.0495],[105.8367,21.0459],[105.8361,21.0435],[105.8361,21.0426],[105.8351,21.0418],[105.8337,21.0419],[105.8308,21.0416],[105.8287,21.0396],[105.8271,21.0398],[105.8209,21.0419],[105.8171,21.0423],[105.8141,21.0433],[105.8132,21.0441],[105.8127,21.0446],[105.8125,21.0448],[105.8118,21.0455],[105.8104,21.0464],[105.8094,21.0469],[105.8085,21.0473],[105.8076,21.0474],[105.8061,21.0476],[105.8083,21.0514],[105.8081,21.0567],[105.8069,21.0559],[105.8062,21.0543],[105.8035,21.0516],[105.799,21.0483],[105.7963,21.049],[105.8007,21.0519],[105.805,21.0659],[105.8044,21.0693],[105.8034,21.0715],[105.8008,21.0758],[105.7994,21.0798],[105.7928,21.0842],[105.7918,21.0902]]]},{"name":"Quận Cầu Giấy","rings":[[[105.7672,21.038],[105.7815,21.0489],[105.7851,21.0441],[105.7859,21.0445],[105.7864,21.0461],[105.7885,21.0476],[105.7877,21.0486],[105.787,21.0512],[105.7908,21.0489],[105.7907,21.0482],[105.7907,21.0477],[105.7946,21.0488],[105.7963,21.0493],[105.799,21.0483],[105.8045,21.0519],[105.8062,21.0556],[105.8077,21.0557],[105.8089,21.0543],[105.806,21.0476],[105.806,21.0431],[105.8065,21.0389],[105.8062,21.0366],[105.8037,21.033],[105.7996,21.0283],[105.7976,21.0249],[105.7982,21.0236],[105.8012,21.0204],[105.8042,21.0157],[105.809,21.0118],[105.8121,21.0072],[105.8086,21.0081],[105.8034,21.0074],[105.7947,21.0023],[105.7912,21.0043],[105.7863,21.0151],[105.7838,21.0197],[105.7813,21.0313],[105.7763,21.0317],[105.7736,21.0329],[105.7705,21.0354],[105.7672,21.038]]]},{"name":"Quận Thanh Xuân","rings":[[[105.7922,20.9994],[105.7947,21.0023],[105.803,21.0071],[105.8074,21.0072],[105.8104,21.007],[105.8135,21.0089],[105.8151,21.0075],[105.8181,21.0016],[105.8239,21.0021],[105.8278,21.0012],[105.833,20.9996],[105.8369,20.9989],[105.8404,20.998],[105.8428,20.9964],[105.8412,20.9919],[105.8385,20.9844],[105.8353,20.9866],[105.8335,20.9894],[105.8324,20.9903],[105.8307,20.9925],[105.8281,20.993],[105.8274,20.992],[105.8244,20.9892],[105.8217,20.9861],[105.8193,20.9845],[105.819,20.9829],[105.8167,20.9821],[105.8144,20.9821],[105.8096,20.9829],[105.805,20.9857],[105.8033,20.9865],[105.8004,20.986],[105.8006,20.9834],[105.7988,20.9842],[105.7965,20.9844],[105.7949,20.9849],[105.7989,20.9889],[105.7961,20.9933],[105.7959,20.9987],[105.7922,20.9994]]]},{"name":"Quận Hoàng Mai","rings":[[[105.8074,20.9739],[105.8108,20.9813],[105.8156,20.9833],[105.819,20.9829],[105.8195,20.9849],[105.8242,20.9881],[105.8274,20.992],[105.8294,20.993],[105.8319,20.9903],[105.8335,20.9894],[105.8357,20.9855],[105.84,20.985],[105.8443,20.994],[105.846,20.9918],[105.8483,20.9909],[105.8492,20.9903],[105.8511,20.9904],[105.8505,20.9926],[105.8515,20.9938],[105.8535,20.9938],[105.8549,20.994],[105.8567,20.9936],[105.8591,20.9949],[105.8614,20.9948],[105.8625,20.994],[105.8659,20.9931],[105.8738,20.993],[105.878,20.9989],[105.8753,21.0011],[105.8797,21.0007],[105.8895,21.0007],[105.9088,20.982],[105.886,20.9454],[105.8585,20.9573],[105.8451,20.9514],[105.8364,20.958],[105.8338,20.9552],[105.8289,20.9541],[105.8175,20.9597],[105.8185,20.9624],[105.825,20.9707],[105.8152,20.9706],[105.8074,20.9739]]]},{"name":"Quận Long Biên","rings":[[[105.8411,21.0808],[105.8527,21.0748],[105.862,21.0677],[105.8723,21.0686],[105.8812,21.0734],[105.888,21.0774],[105.8975,21.0799],[105.903,21.0784],[105.9119,21.0772],[105.925,21.0716],[105.9352,21.0484],[105.9348,21.0357],[105.9343,21.0341],[105.9341,21.0347],[105.9316,21.0308],[105.9277,21.0271],[105.9295,21.0261],[105.9344,21.0226],[105.9341,21.0207],[105.926,21.0198],[105.9242,21.0151],[105.9198,21.012],[105.9191,21.0035],[105.912,21.0051],[105.9084,21.0045],[105.9033,21.0026],[105.9021,20.9967],[105.8895,21.0007],[105.8814,21.0042],[105.8732,21.0116],[105.868,21.018],[105.8664,21.0236],[105.8628,21.0339],[105.854,21.0446],[105.8501,21.0495],[105.8478,21.0541],[105.8451,21.0583],[105.8411,21.0808]]]},{"name":"Quận Nam Từ Liêm","rings":[[[105.7266,21.0528],[105.7389,21.0449],[105.7644,21.0406],[105.7714,21.0351],[105.7755,21.0327],[105.7818,21.0313],[105.7851,21.017],[105.7912,21.0043],[105.7925,20.9997],[105.7954,20.9956],[105.7987,20.9883],[105.7875,20.9855],[105.7879,20.9863],[105.7851,20.9886],[105.7827,20.9875],[105.7803,20.9872],[105.7749,20.9859],[105.7696,20.9845],[105.7659,20.9845],[105.7604,20.9805],[105.7531,20.9907],[105.7402,20.9954],[105.7337,21.0043],[105.7322,21.0119],[105.7339,21.0215],[105.7357,21.0217],[105.737,21.0233],[105.7382,21.0223],[105.7375,21.0261],[105.7384,21.028],[105.7371,21.031],[105.7387,21.0353],[105.7375,21.0366],[105.7342,21.0378],[105.734,21.0398],[105.734,21.0405],[105.7332,21.0424],[105.7334,21.0434],[105.7324,21.044],[105.7326,21.0454],[105.7306,21.0468],[105.7295,21.0481],[105.7266,21.0528]]]},{"name":"Quận Bắc Từ Liêm","rings":[[[105.7172,21.0712],[105.7187,21.0745],[105.7201,21.0724],[105.7208,21.0731],[105.7214,21.0739],[105.7241,21.0751],[105.7241,21.0766],[105.7246,21.0777],[105.7253,21.0785],[105.7262,21.08],[105.7268,21.0809],[105.7278,21.0815],[105.728,21.0837],[105.7266,21.0854],[105.7268,21.0872],[105.7263,21.0884],[105.7263,21.0933],[105.7248,21.097],[105.7292,21.0996],[105.7311,21.1006],[105.7335,21.1022],[105.7499,21.0985],[105.7865,21.0977],[105.7927,21.0854],[105.7994,21.0798],[105.8005,21.075],[105.804,21.0711],[105.8041,21.0679],[105.7976,21.0568],[105.7948,21.049],[105.7907,21.0462],[105.7906,21.0483],[105.7915,21.0491],[105.7885,21.0513],[105.7876,21.0486],[105.7885,21.0476],[105.7864,21.0462],[105.7863,21.0445],[105.7853,21.0443],[105.7811,21.0441],[105.7677,21.0396],[105.7578,21.0389],[105.7363,21.0462],[105.7288,21.057],[105.7207,21.0686],[105.7172,21.0712]]]},{"name":"Quận Hà Đông","rings":[[[105.7053,20.9327],[105.7128,20.9352],[105.727,20.9297],[105.7227,20.938],[105.712,20.9377],[105.7251,20.951],[105.7409,20.9631],[105.7417,20.968],[105.7408,20.9689],[105.7399,20.9695],[105.7393,20.9705],[105.7411,20.9738],[105.7411,20.9833],[105.7305,20.9918],[105.7302,20.9937],[105.7389,20.9948],[105.7542,20.9902],[105.7639,20.98],[105.7678,20.9836],[105.7734,20.9849],[105.7799,20.9869],[105.7833,20.9872],[105.786,20.9884],[105.7843,20.9868],[105.7931,20.9845],[105.7966,20.9844],[105.7996,20.9758],[105.7937,20.9712],[105.7933,20.9678],[105.803,20.9583],[105.7967,20.9555],[105.7885,20.9421],[105.7837,20.9285],[105.7705,20.9226],[105.7567,20.9318],[105.7508,20.9262],[105.742,20.9154],[105.7365,20.9121],[105.7268,20.9156],[105.7256,20.9251],[105.7194,20.9277],[105.7087,20.9277],[105.7057,20.9309],[105.7053,20.9327]]]}]},"pool":{"TB":[{"point_id":"TB_001","city":"TB","area":"TP Thái Bình","street":"","lat":20.467689,"lon":106.314553},{"point_id":"TB_002","city":"TB","area":"TP Thái Bình","street":"","lat":20.439457,"lon":106.34319},{"point_id":"TB_003","city":"TB","area":"TP Thái Bình","street":"Đường Vũ Chính","lat":20.431921,"lon":106.361567},{"point_id":"TB_004","city":"TB","area":"TP Thái Bình","street":"","lat":20.47989,"lon":106.360338},{"point_id":"TB_005","city":"TB","area":"TP Thái Bình","street":"","lat":20.487614,"lon":106.347912},{"point_id":"TB_006","city":"TB","area":"TP Thái Bình","street":"","lat":20.436448,"lon":106.341166},{"point_id":"TB_007","city":"TB","area":"TP Thái Bình","street":"","lat":20.424236,"lon":106.324007},{"point_id":"TB_008","city":"TB","area":"TP Thái Bình","street":"","lat":20.445845,"lon":106.349035},{"point_id":"TB_009","city":"TB","area":"TP Thái Bình","street":"","lat":20.438872,"lon":106.341173},{"point_id":"TB_010","city":"TB","area":"TP Thái Bình","street":"","lat":20.462964,"lon":106.315429},{"point_id":"TB_011","city":"TB","area":"TP Thái Bình","street":"","lat":20.432388,"lon":106.33961},{"point_id":"TB_012","city":"TB","area":"TP Thái Bình","street":"","lat":20.464258,"lon":106.376166},{"point_id":"TB_013","city":"TB","area":"TP Thái Bình","street":"","lat":20.445996,"lon":106.35273},{"point_id":"TB_014","city":"TB","area":"TP Thái Bình","street":"","lat":20.433999,"lon":106.386671},{"point_id":"TB_015","city":"TB","area":"TP Thái Bình","street":"","lat":20.433488,"lon":106.365945},{"point_id":"TB_016","city":"TB","area":"TP Thái Bình","street":"Quốc lộ 10","lat":20.473879,"lon":106.322726},{"point_id":"TB_017","city":"TB","area":"TP Thái Bình","street":"","lat":20.452581,"lon":106.319151},{"point_id":"TB_018","city":"TB","area":"TP Thái Bình","street":"","lat":20.457643,"lon":106.370964},{"point_id":"TB_019","city":"TB","area":"TP Thái Bình","street":"Đường Hoàng Văn Thái","lat":20.439517,"lon":106.358511},{"point_id":"TB_020","city":"TB","area":"TP Thái Bình","street":"","lat":20.452674,"lon":106.3385},{"point_id":"TB_021","city":"TB","area":"TP Thái Bình","street":"","lat":20.471779,"lon":106.343293},{"point_id":"TB_022","city":"TB","area":"TP Thái Bình","street":"","lat":20.444285,"lon":106.354258},{"point_id":"TB_023","city":"TB","area":"TP Thái Bình","street":"Đường Trần Lãm","lat":20.434682,"lon":106.348378},{"point_id":"TB_024","city":"TB","area":"TP Thái Bình","street":"","lat":20.438199,"lon":106.302932},{"point_id":"TB_025","city":"TB","area":"TP Thái Bình","street":"","lat":20.433606,"lon":106.369713},{"point_id":"TB_026","city":"TB","area":"TP Thái Bình","street":"Phố Lý Thường Kiệt","lat":20.444475,"lon":106.353321},{"point_id":"TB_027","city":"TB","area":"TP Thái Bình","street":"Quốc lộ 39","lat":20.500146,"lon":106.374577},{"point_id":"TB_028","city":"TB","area":"TP Thái Bình","street":"","lat":20.471345,"lon":106.324418},{"point_id":"TB_029","city":"TB","area":"TP Thái Bình","street":"","lat":20.463784,"lon":106.345602},{"point_id":"TB_030","city":"TB","area":"TP Thái Bình","street":"","lat":20.494995,"lon":106.353627},{"point_id":"TB_031","city":"TB","area":"TP Thái Bình","street":"Đường Võ Nguyên Giáp","lat":20.470122,"lon":106.360075},{"point_id":"TB_032","city":"TB","area":"TP Thái Bình","street":"","lat":20.463821,"lon":106.319667},{"point_id":"TB_033","city":"TB","area":"TP Thái Bình","street":"Đường Trần Lãm","lat":20.442818,"lon":106.357994},{"point_id":"TB_034","city":"TB","area":"TP Thái Bình","street":"","lat":20.490761,"lon":106.356755},{"point_id":"TB_035","city":"TB","area":"TP Thái Bình","street":"","lat":20.433838,"lon":106.358202},{"point_id":"TB_036","city":"TB","area":"TP Thái Bình","street":"Đường Hoàng Văn Thái","lat":20.436109,"lon":106.362157},{"point_id":"TB_037","city":"TB","area":"TP Thái Bình","street":"","lat":20.403872,"lon":106.324141},{"point_id":"TB_038","city":"TB","area":"TP Thái Bình","street":"","lat":20.458636,"lon":106.305114},{"point_id":"TB_039","city":"TB","area":"TP Thái Bình","street":"","lat":20.455102,"lon":106.31833},{"point_id":"TB_040","city":"TB","area":"TP Thái Bình","street":"","lat":20.493185,"lon":106.362461},{"point_id":"TB_041","city":"TB","area":"TP Thái Bình","street":"","lat":20.433939,"lon":106.331853},{"point_id":"TB_042","city":"TB","area":"TP Thái Bình","street":"","lat":20.411584,"lon":106.327641},{"point_id":"TB_043","city":"TB","area":"TP Thái Bình","street":"","lat":20.487152,"lon":106.362741},{"point_id":"TB_044","city":"TB","area":"TP Thái Bình","street":"","lat":20.459763,"lon":106.344253},{"point_id":"TB_045","city":"TB","area":"TP Thái Bình","street":"","lat":20.494322,"lon":106.370746},{"point_id":"TB_046","city":"TB","area":"TP Thái Bình","street":"Quốc lộ 10","lat":20.468861,"lon":106.318109},{"point_id":"TB_047","city":"TB","area":"TP Thái Bình","street":"","lat":20.489205,"lon":106.368611},{"point_id":"TB_048","city":"TB","area":"TP Thái Bình","street":"","lat":20.473124,"lon":106.330669},{"point_id":"TB_049","city":"TB","area":"TP Thái Bình","street":"","lat":20.44349,"lon":106.356773},{"point_id":"TB_050","city":"TB","area":"TP Thái Bình","street":"","lat":20.437455,"lon":106.306218},{"point_id":"TB_051","city":"TB","area":"TP Thái Bình","street":"","lat":20.439496,"lon":106.307504},{"point_id":"TB_052","city":"TB","area":"TP Thái Bình","street":"","lat":20.433937,"lon":106.388023},{"point_id":"TB_053","city":"TB","area":"TP Thái Bình","street":"","lat":20.425819,"lon":106.354878},{"point_id":"TB_054","city":"TB","area":"TP Thái Bình","street":"","lat":20.444106,"lon":106.374672},{"point_id":"TB_055","city":"TB","area":"TP Thái Bình","street":"Phố Lý Thường Kiệt","lat":20.446493,"lon":106.351709},{"point_id":"TB_056","city":"TB","area":"TP Thái Bình","street":"","lat":20.40633,"lon":106.33408},{"point_id":"TB_057","city":"TB","area":"TP Thái Bình","street":"","lat":20.4511,"lon":106.306228},{"point_id":"TB_058","city":"TB","area":"TP Thái Bình","street":"","lat":20.435614,"lon":106.317076},{"point_id":"TB_059","city":"TB","area":"TP Thái Bình","street":"","lat":20.431535,"lon":106.377675},{"point_id":"TB_060","city":"TB","area":"TP Thái Bình","street":"","lat":20.475384,"lon":106.367479},{"point_id":"TB_061","city":"TB","area":"TP Thái Bình","street":"","lat":20.466775,"lon":106.323829},{"point_id":"TB_062","city":"TB","area":"TP Thái Bình","street":"","lat":20.433805,"lon":106.363158},{"point_id":"TB_063","city":"TB","area":"TP Thái Bình","street":"","lat":20.458009,"lon":106.312341},{"point_id":"TB_064","city":"TB","area":"TP Thái Bình","street":"","lat":20.46158,"lon":106.342957},{"point_id":"TB_065","city":"TB","area":"TP Thái Bình","street":"","lat":20.452856,"lon":106.36047},{"point_id":"TB_066","city":"TB","area":"TP Thái Bình","street":"","lat":20.437935,"lon":106.325368},{"point_id":"TB_067","city":"TB","area":"TP Thái Bình","street":"","lat":20.468413,"lon":106.373441},{"point_id":"TB_068","city":"TB","area":"TP Thái Bình","street":"","lat":20.482069,"lon":106.372439},{"point_id":"TB_069","city":"TB","area":"TP Thái Bình","street":"","lat":20.458455,"lon":106.316919},{"point_id":"TB_070","city":"TB","area":"TP Thái Bình","street":"","lat":20.444759,"lon":106.322086},{"point_id":"TB_071","city":"TB","area":"TP Thái Bình","street":"","lat":20.452366,"lon":106.339098},{"point_id":"TB_072","city":"TB","area":"TP Thái Bình","street":"","lat":20.45659,"lon":106.36021},{"point_id":"TB_073","city":"TB","area":"TP Thái Bình","street":"","lat":20.432084,"lon":106.339016},{"point_id":"TB_074","city":"TB","area":"TP Thái Bình","street":"","lat":20.493408,"lon":106.349704},{"point_id":"TB_075","city":"TB","area":"TP Thái Bình","street":"","lat":20.460574,"lon":106.382249},{"point_id":"TB_076","city":"TB","area":"TP Thái Bình","street":"","lat":20.439362,"lon":106.345617},{"point_id":"TB_077","city":"TB","area":"TP Thái Bình","street":"","lat":20.472132,"lon":106.325946},{"point_id":"TB_078","city":"TB","area":"TP Thái Bình","street":"Đường Trần Nhân Tông","lat":20.446159,"lon":106.332967},{"point_id":"TB_079","city":"TB","area":"TP Thái Bình","street":"Quốc lộ 39","lat":20.500055,"lon":106.374331},{"point_id":"TB_080","city":"TB","area":"TP Thái Bình","street":"","lat":20.478462,"lon":106.358566},{"point_id":"TB_081","city":"TB","area":"TP Thái Bình","street":"","lat":20.483405,"lon":106.34067},{"point_id":"TB_082","city":"TB","area":"TP Thái Bình","street":"Ngõ Đoan Túc","lat":20.462792,"lon":106.339482},{"point_id":"TB_083","city":"TB","area":"TP Thái Bình","street":"Đường Lê Thánh Tông","lat":20.443772,"lon":106.329346},{"point_id":"TB_084","city":"TB","area":"TP Thái Bình","street":"","lat":20.482356,"lon":106.349007},{"point_id":"TB_085","city":"TB","area":"TP Thái Bình","street":"","lat":20.437676,"lon":106.338125},{"point_id":"TB_086","city":"TB","area":"TP Thái Bình","street":"","lat":20.445741,"lon":106.387605},{"point_id":"TB_087","city":"TB","area":"TP Thái Bình","street":"","lat":20.450741,"lon":106.371748},{"point_id":"TB_088","city":"TB","area":"TP Thái Bình","street":"","lat":20.475112,"lon":106.347364},{"point_id":"TB_089","city":"TB","area":"TP Thái Bình","street":"","lat":20.434977,"lon":106.37092},{"point_id":"TB_090","city":"TB","area":"TP Thái Bình","street":"","lat":20.434012,"lon":106.31526},{"point_id":"TB_091","city":"TB","area":"TP Thái Bình","street":"Đường số 22 Trần Lãm","lat":20.44159,"lon":106.352926},{"point_id":"TB_092","city":"TB","area":"TP Thái Bình","street":"","lat":20.494144,"lon":106.347511},{"point_id":"TB_093","city":"TB","area":"TP Thái Bình","street":"Phố Bùi Sĩ Tiêm","lat":20.456235,"lon":106.335675},{"point_id":"TB_094","city":"TB","area":"TP Thái Bình","street":"Trần Quang Khải","lat":20.487252,"lon":106.38082},{"point_id":"TB_095","city":"TB","area":"TP Thái Bình","street":"","lat":20.475347,"lon":106.335367},{"point_id":"TB_096","city":"TB","area":"TP Thái Bình","street":"","lat":20.479307,"lon":106.348196},{"point_id":"TB_097","city":"TB","area":"TP Thái Bình","street":"","lat":20.449815,"lon":106.327076},{"point_id":"TB_098","city":"TB","area":"TP Thái Bình","street":"","lat":20.486279,"lon":106.385745},{"point_id":"TB_099","city":"TB","area":"TP Thái Bình","street":"","lat":20.472678,"lon":106.336725},{"point_id":"TB_100","city":"TB","area":"TP Thái Bình","street":"Vành Đai 1 Thái Bình","lat":20.442037,"lon":106.367853}],"HN":[{"point_id":"HN_001","city":"HN","area":"Quận Long Biên","street":"","lat":21.002627,"lon":105.898377},{"point_id":"HN_002","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.03889,"lon":105.7396},{"point_id":"HN_003","city":"HN","area":"Quận Long Biên","street":"","lat":21.015228,"lon":105.878352},{"point_id":"HN_004","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Phú Minh","lat":21.065046,"lon":105.742595},{"point_id":"HN_005","city":"HN","area":"Quận Bắc Từ Liêm","street":"Phố Nguyên Xá","lat":21.054612,"lon":105.739976},{"point_id":"HN_006","city":"HN","area":"Quận Nam Từ Liêm","street":"Phố Bạch Thành Phong","lat":21.003137,"lon":105.773426},{"point_id":"HN_007","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.01235,"lon":105.772338},{"point_id":"HN_008","city":"HN","area":"Quận Long Biên","street":"","lat":21.065246,"lon":105.886741},{"point_id":"HN_009","city":"HN","area":"Quận Long Biên","street":"","lat":21.006468,"lon":105.900073},{"point_id":"HN_010","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Phúc Diễn","lat":21.040506,"lon":105.760365},{"point_id":"HN_011","city":"HN","area":"Quận Hoàng Mai","street":"Ngõ 467 Đường Lĩnh Nam","lat":20.98367,"lon":105.882269},{"point_id":"HN_012","city":"HN","area":"Quận Hoàng Mai","street":"Ngõ 553 Đường Giải Phóng","lat":20.98577,"lon":105.844981},{"point_id":"HN_013","city":"HN","area":"Quận Long Biên","street":"","lat":21.045444,"lon":105.854552},{"point_id":"HN_014","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Bờ tây sông Nhuệ","lat":21.074778,"lon":105.771191},{"point_id":"HN_015","city":"HN","area":"Quận Hoàn Kiếm","street":"Phố Hàng Trống","lat":21.030378,"lon":105.849794},{"point_id":"HN_016","city":"HN","area":"Quận Hà Đông","street":"","lat":20.961111,"lon":105.756208},{"point_id":"HN_017","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.052984,"lon":105.779154},{"point_id":"HN_018","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.082376,"lon":105.755745},{"point_id":"HN_019","city":"HN","area":"Quận Long Biên","street":"Hoa Phượng","lat":21.046821,"lon":105.916907},{"point_id":"HN_020","city":"HN","area":"Quận Long Biên","street":"","lat":21.021511,"lon":105.882776},{"point_id":"HN_021","city":"HN","area":"Quận Long Biên","street":"","lat":21.066931,"lon":105.848677},{"point_id":"HN_022","city":"HN","area":"Quận Hà Đông","street":"","lat":20.956643,"lon":105.773014},{"point_id":"HN_023","city":"HN","area":"Quận Hà Đông","street":"","lat":20.939529,"lon":105.734602},{"point_id":"HN_024","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.970838,"lon":105.888117},{"point_id":"HN_025","city":"HN","area":"Quận Thanh Xuân","street":"","lat":20.991817,"lon":105.801493},{"point_id":"HN_026","city":"HN","area":"Quận Hai Bà Trưng","street":"Ngách 523/26 Phố Minh Khai","lat":21.004022,"lon":105.868739},{"point_id":"HN_027","city":"HN","area":"Quận Long Biên","street":"","lat":21.008317,"lon":105.894627},{"point_id":"HN_028","city":"HN","area":"Quận Hà Đông","street":"","lat":20.94937,"lon":105.773132},{"point_id":"HN_029","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.953779,"lon":105.881949},{"point_id":"HN_030","city":"HN","area":"Quận Hoàn Kiếm","street":"","lat":21.02939,"lon":105.847272},{"point_id":"HN_031","city":"HN","area":"Quận Bắc Từ Liêm","street":"Ngõ 27 Phố Kiều Mai","lat":21.041357,"lon":105.753715},{"point_id":"HN_032","city":"HN","area":"Quận Hà Đông","street":"","lat":20.936179,"lon":105.782245},{"point_id":"HN_033","city":"HN","area":"Quận Long Biên","street":"Hoa Phượng 1","lat":21.055085,"lon":105.914296},{"point_id":"HN_034","city":"HN","area":"Quận Long Biên","street":"Ngõ 216 Đường Cổ Linh","lat":21.023282,"lon":105.901952},{"point_id":"HN_035","city":"HN","area":"Quận Long Biên","street":"","lat":21.014095,"lon":105.922109},{"point_id":"HN_036","city":"HN","area":"Quận Hà Đông","street":"","lat":20.937172,"lon":105.75894},{"point_id":"HN_037","city":"HN","area":"Quận Cầu Giấy","street":"","lat":21.045822,"lon":105.802841},{"point_id":"HN_038","city":"HN","area":"Quận Cầu Giấy","street":"","lat":21.043261,"lon":105.799552},{"point_id":"HN_039","city":"HN","area":"Quận Bắc Từ Liêm","street":"Ngách 11/2 Đường Yên Nội","lat":21.083679,"lon":105.750808},{"point_id":"HN_040","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.073964,"lon":105.780999},{"point_id":"HN_041","city":"HN","area":"Quận Bắc Từ Liêm","street":"Phố Tân Phong","lat":21.076542,"lon":105.765652},{"point_id":"HN_042","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":20.989387,"lon":105.758655},{"point_id":"HN_043","city":"HN","area":"Quận Nam Từ Liêm","street":"Đường Đại Việt","lat":21.006497,"lon":105.746725},{"point_id":"HN_044","city":"HN","area":"Quận Hai Bà Trưng","street":"","lat":21.016017,"lon":105.84326},{"point_id":"HN_045","city":"HN","area":"Quận Long Biên","street":"Đường Nguyễn Văn Cừ","lat":21.048687,"lon":105.882131},{"point_id":"HN_046","city":"HN","area":"Quận Long Biên","street":"","lat":21.067247,"lon":105.898015},{"point_id":"HN_047","city":"HN","area":"Quận Hoàng Mai","street":"Lối vào sân xe buýt (Làn 1)","lat":20.979736,"lon":105.841359},{"point_id":"HN_048","city":"HN","area":"Quận Hà Đông","street":"","lat":20.943487,"lon":105.730032},{"point_id":"HN_049","city":"HN","area":"Quận Tây Hồ","street":"","lat":21.06832,"lon":105.805614},{"point_id":"HN_050","city":"HN","area":"Quận Cầu Giấy","street":"Phố Hoàng Đạo Thúy","lat":21.008194,"lon":105.801839},{"point_id":"HN_051","city":"HN","area":"Quận Ba Đình","street":"","lat":21.027268,"lon":105.821132},{"point_id":"HN_052","city":"HN","area":"Quận Long Biên","street":"","lat":21.026648,"lon":105.92143},{"point_id":"HN_053","city":"HN","area":"Quận Cầu Giấy","street":"","lat":21.043549,"lon":105.787294},{"point_id":"HN_054","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.093087,"lon":105.772746},{"point_id":"HN_055","city":"HN","area":"Nội thành Hà Nội","street":"","lat":21.106058,"lon":105.743968},{"point_id":"HN_056","city":"HN","area":"Quận Long Biên","street":"","lat":21.028383,"lon":105.874345},{"point_id":"HN_057","city":"HN","area":"Quận Tây Hồ","street":"","lat":21.076388,"lon":105.838808},{"point_id":"HN_058","city":"HN","area":"Quận Long Biên","street":"","lat":21.017854,"lon":105.8834},{"point_id":"HN_059","city":"HN","area":"Quận Hà Đông","street":"Ngõ 80 Đường La Nội","lat":20.979563,"lon":105.74942},{"point_id":"HN_060","city":"HN","area":"Quận Tây Hồ","street":"","lat":21.07999,"lon":105.823797},{"point_id":"HN_061","city":"HN","area":"Quận Tây Hồ","street":"UNIS Road","lat":21.076371,"lon":105.807665},{"point_id":"HN_062","city":"HN","area":"Quận Long Biên","street":"Phố Bắc Cầu","lat":21.078902,"lon":105.845346},{"point_id":"HN_063","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.9546,"lon":105.844778},{"point_id":"HN_064","city":"HN","area":"Quận Đống Đa","street":"","lat":21.012402,"lon":105.822741},{"point_id":"HN_065","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.058103,"lon":105.760375},{"point_id":"HN_066","city":"HN","area":"Quận Thanh Xuân","street":"","lat":21.006504,"lon":105.803363},{"point_id":"HN_067","city":"HN","area":"Quận Long Biên","street":"","lat":21.04406,"lon":105.933766},{"point_id":"HN_068","city":"HN","area":"Quận Hoàn Kiếm","street":"Phố Đinh Tiên Hoàng","lat":21.026675,"lon":105.853462},{"point_id":"HN_069","city":"HN","area":"Quận Hà Đông","street":"","lat":20.956572,"lon":105.771613},{"point_id":"HN_070","city":"HN","area":"Quận Bắc Từ Liêm","street":"Phố Ngọa Long","lat":21.050546,"lon":105.744602},{"point_id":"HN_071","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.032507,"lon":105.743278},{"point_id":"HN_072","city":"HN","area":"Quận Đống Đa","street":"Ngách 1194/90 Đường Láng","lat":21.026714,"lon":105.800667},{"point_id":"HN_073","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Tây Tựu","lat":21.082825,"lon":105.733697},{"point_id":"HN_074","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":20.984687,"lon":105.765837},{"point_id":"HN_075","city":"HN","area":"Quận Ba Đình","street":"Phố Phạm Huy Thông","lat":21.02777,"lon":105.810116},{"point_id":"HN_076","city":"HN","area":"Quận Hà Đông","street":"","lat":20.939346,"lon":105.740908},{"point_id":"HN_077","city":"HN","area":"Quận Hoàng Mai","street":"Ngõ 110 Phố Nam Dư","lat":20.986118,"lon":105.886049},{"point_id":"HN_078","city":"HN","area":"Quận Tây Hồ","street":"Phố Từ Hoa","lat":21.059677,"lon":105.82996},{"point_id":"HN_079","city":"HN","area":"Quận Thanh Xuân","street":"","lat":20.990769,"lon":105.823285},{"point_id":"HN_080","city":"HN","area":"Quận Long Biên","street":"Ngách 11 Ngõ Thống Nhất","lat":21.011468,"lon":105.894356},{"point_id":"HN_081","city":"HN","area":"Quận Hoàn Kiếm","street":"","lat":21.035957,"lon":105.844991},{"point_id":"HN_082","city":"HN","area":"Quận Long Biên","street":"Đường Nguyễn Văn Linh","lat":21.046161,"lon":105.894257},{"point_id":"HN_083","city":"HN","area":"Quận Long Biên","street":"","lat":21.030912,"lon":105.9063},{"point_id":"HN_084","city":"HN","area":"Quận Tây Hồ","street":"Đường Lạc Long Quân","lat":21.067933,"lon":105.81124},{"point_id":"HN_085","city":"HN","area":"Quận Long Biên","street":"Ngõ 51 Đường Gia Thượng","lat":21.071132,"lon":105.880362},{"point_id":"HN_086","city":"HN","area":"Quận Long Biên","street":"","lat":20.998856,"lon":105.898584},{"point_id":"HN_087","city":"HN","area":"Quận Long Biên","street":"","lat":21.051402,"lon":105.876444},{"point_id":"HN_088","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.06205,"lon":105.772634},{"point_id":"HN_089","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.025895,"lon":105.768531},{"point_id":"HN_090","city":"HN","area":"Quận Long Biên","street":"","lat":21.030836,"lon":105.910123},{"point_id":"HN_091","city":"HN","area":"Quận Long Biên","street":"","lat":21.050398,"lon":105.871382},{"point_id":"HN_092","city":"HN","area":"Quận Hà Đông","street":"Đường Dương Nội","lat":20.977967,"lon":105.746564},{"point_id":"HN_093","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.989977,"lon":105.894428},{"point_id":"HN_094","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.025636,"lon":105.758169},{"point_id":"HN_095","city":"HN","area":"Quận Thanh Xuân","street":"Phố Vương Thừa Vũ","lat":21.000613,"lon":105.822302},{"point_id":"HN_096","city":"HN","area":"Quận Hoàng Mai","street":"Bắc Linh Đàm","lat":20.970331,"lon":105.829642},{"point_id":"HN_097","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.09151,"lon":105.763168},{"point_id":"HN_098","city":"HN","area":"Quận Long Biên","street":"Đường Bát Khối","lat":21.023616,"lon":105.886642},{"point_id":"HN_099","city":"HN","area":"Quận Hà Đông","street":"","lat":20.984766,"lon":105.79062},{"point_id":"HN_100","city":"HN","area":"Quận Hà Đông","street":"","lat":20.927626,"lon":105.724287},{"point_id":"HN_101","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.008322,"lon":105.766619},{"point_id":"HN_102","city":"HN","area":"Quận Long Biên","street":"Ngõ 85 Đường Bát Khối","lat":21.026901,"lon":105.886161},{"point_id":"HN_103","city":"HN","area":"Quận Tây Hồ","street":"Ngõ 69 Phố Tứ Liên","lat":21.068017,"lon":105.831612},{"point_id":"HN_104","city":"HN","area":"Quận Hoàng Mai","street":"Phố Thanh Đàm","lat":20.995091,"lon":105.886541},{"point_id":"HN_105","city":"HN","area":"Quận Long Biên","street":"","lat":21.01726,"lon":105.884193},{"point_id":"HN_106","city":"HN","area":"Quận Long Biên","street":"","lat":21.050859,"lon":105.87438},{"point_id":"HN_107","city":"HN","area":"Quận Hà Đông","street":"","lat":20.960245,"lon":105.774963},{"point_id":"HN_108","city":"HN","area":"Quận Đống Đa","street":"Ngõ 1118 Đường Láng","lat":21.024913,"lon":105.798537},{"point_id":"HN_109","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.986192,"lon":105.825749},{"point_id":"HN_110","city":"HN","area":"Quận Long Biên","street":"","lat":21.041822,"lon":105.888777},{"point_id":"HN_111","city":"HN","area":"Quận Long Biên","street":"Ngõ 76 Phố Hoàng Thế Thiện","lat":21.039091,"lon":105.906902},{"point_id":"HN_112","city":"HN","area":"Quận Long Biên","street":"Ngách 157/2 Phố Đức Giang","lat":21.069656,"lon":105.881435},{"point_id":"HN_113","city":"HN","area":"Quận Long Biên","street":"","lat":21.052724,"lon":105.929384},{"point_id":"HN_114","city":"HN","area":"Quận Hai Bà Trưng","street":"Phố Nguyễn Bỉnh Khiêm","lat":21.014776,"lon":105.848353},{"point_id":"HN_115","city":"HN","area":"Quận Ba Đình","street":"","lat":21.037044,"lon":105.827355},{"point_id":"HN_116","city":"HN","area":"Quận Hà Đông","street":"","lat":20.993083,"lon":105.740093},{"point_id":"HN_117","city":"HN","area":"Quận Cầu Giấy","street":"","lat":21.043548,"lon":105.773004},{"point_id":"HN_118","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.983933,"lon":105.894418},{"point_id":"HN_119","city":"HN","area":"Quận Hai Bà Trưng","street":"Phố Tô Hiến Thành","lat":21.013558,"lon":105.850947},{"point_id":"HN_120","city":"HN","area":"Quận Tây Hồ","street":"","lat":21.081095,"lon":105.827159},{"point_id":"HN_121","city":"HN","area":"Quận Hà Đông","street":"","lat":20.928585,"lon":105.722189},{"point_id":"HN_122","city":"HN","area":"Quận Long Biên","street":"Ngõ 101 Đường Gia Thượng","lat":21.075265,"lon":105.88829},{"point_id":"HN_123","city":"HN","area":"Quận Long Biên","street":"Phố Lưu Khánh Đàm","lat":21.059994,"lon":105.911056},{"point_id":"HN_124","city":"HN","area":"Quận Ba Đình","street":"","lat":21.035644,"lon":105.830685},{"point_id":"HN_125","city":"HN","area":"Quận Long Biên","street":"","lat":21.058114,"lon":105.92226},{"point_id":"HN_126","city":"HN","area":"Quận Hai Bà Trưng","street":"Ngách 40/16 phố Tạ Quang Bửu","lat":21.006789,"lon":105.846607},{"point_id":"HN_127","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.021658,"lon":105.768666},{"point_id":"HN_128","city":"HN","area":"Quận Long Biên","street":"","lat":21.021233,"lon":105.877402},{"point_id":"HN_129","city":"HN","area":"Quận Long Biên","street":"","lat":21.049928,"lon":105.854781},{"point_id":"HN_130","city":"HN","area":"Quận Long Biên","street":"","lat":21.020072,"lon":105.903528},{"point_id":"HN_131","city":"HN","area":"Quận Bắc Từ Liêm","street":"Phố Viên","lat":21.06738,"lon":105.772602},{"point_id":"HN_132","city":"HN","area":"Quận Bắc Từ Liêm","street":"Hẻm 205/53/54 Đường Xuân Đỉnh","lat":21.067727,"lon":105.79537},{"point_id":"HN_133","city":"HN","area":"Quận Hà Đông","street":"Đường Chiến Thắng","lat":20.966885,"lon":105.762878},{"point_id":"HN_134","city":"HN","area":"Quận Long Biên","street":"Ngõ 47 Phố Hoàng Minh Đạo","lat":21.048046,"lon":105.886677},{"point_id":"HN_135","city":"HN","area":"Quận Hoàng Mai","street":"Phố Nam Dư","lat":20.987637,"lon":105.888538},{"point_id":"HN_136","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":20.99682,"lon":105.748451},{"point_id":"HN_137","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Đức Thắng","lat":21.076285,"lon":105.777434},{"point_id":"HN_138","city":"HN","area":"Quận Long Biên","street":"","lat":21.069265,"lon":105.886612},{"point_id":"HN_139","city":"HN","area":"Quận Bắc Từ Liêm","street":"Ngõ 36 Đường Nguyễn Đạo An","lat":21.054587,"lon":105.76059},{"point_id":"HN_140","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.060715,"lon":105.749676},{"point_id":"HN_141","city":"HN","area":"Quận Cầu Giấy","street":"Ngõ 16 Phố Phan Văn Trường","lat":21.040806,"lon":105.78674},{"point_id":"HN_142","city":"HN","area":"Quận Hoàn Kiếm","street":"Đường Trần Quang Khải","lat":21.031099,"lon":105.856632},{"point_id":"HN_143","city":"HN","area":"Quận Hai Bà Trưng","street":"Phố Lê Thanh Nghị","lat":21.001797,"lon":105.842382},{"point_id":"HN_144","city":"HN","area":"Quận Thanh Xuân","street":"Ngõ 583 Phố Vũ Tông Phan","lat":20.98793,"lon":105.818116},{"point_id":"HN_145","city":"HN","area":"Quận Cầu Giấy","street":"Ngách 34 Ngõ 232 Yên Hòa","lat":21.024166,"lon":105.792241},{"point_id":"HN_146","city":"HN","area":"Quận Long Biên","street":"Phố Đào Văn Tập","lat":21.054597,"lon":105.911217},{"point_id":"HN_147","city":"HN","area":"Quận Hà Đông","street":"LK6A","lat":20.986099,"lon":105.785128},{"point_id":"HN_148","city":"HN","area":"Quận Hoàn Kiếm","street":"Phố Mã Mây","lat":21.034743,"lon":105.85344},{"point_id":"HN_149","city":"HN","area":"Quận Long Biên","street":"","lat":21.03267,"lon":105.887439},{"point_id":"HN_150","city":"HN","area":"Quận Đống Đa","street":"Phố Ô Đồng Lầm","lat":21.012401,"lon":105.841105}]},"seedOrders":[{"id":"ORD-01","customerName":"Nguyễn Văn An","direction":"TB_TO_HN","seats":2,"pickup":{"point_id":"TB_003","city":"TB","area":"TP Thái Bình","street":"Đường Vũ Chính","lat":20.431921,"lon":106.361567},"dropoff":{"point_id":"HN_006","city":"HN","area":"Quận Nam Từ Liêm","street":"Phố Bạch Thành Phong","lat":21.003137,"lon":105.773426},"assignedCar":null,"status":"Chờ routing"},{"id":"ORD-02","customerName":"Trần Thị Bình","direction":"TB_TO_HN","seats":1,"pickup":{"point_id":"TB_015","city":"TB","area":"TP Thái Bình","street":"","lat":20.433488,"lon":106.365945},"dropoff":{"point_id":"HN_025","city":"HN","area":"Quận Thanh Xuân","street":"","lat":20.991817,"lon":105.801493},"assignedCar":null,"status":"Chờ routing"},{"id":"ORD-03","customerName":"Lê Minh Châu","direction":"TB_TO_HN","seats":2,"pickup":{"point_id":"TB_032","city":"TB","area":"TP Thái Bình","street":"","lat":20.463821,"lon":106.319667},"dropoff":{"point_id":"HN_068","city":"HN","area":"Quận Hoàn Kiếm","street":"Phố Đinh Tiên Hoàng","lat":21.026675,"lon":105.853462},"assignedCar":null,"status":"Chờ routing"},{"id":"ORD-04","customerName":"Phạm Quốc Dũng","direction":"TB_TO_HN","seats":2,"pickup":{"point_id":"TB_053","city":"TB","area":"TP Thái Bình","street":"","lat":20.425819,"lon":106.354878},"dropoff":{"point_id":"HN_099","city":"HN","area":"Quận Hà Đông","street":"","lat":20.984766,"lon":105.79062},"assignedCar":null,"status":"Chờ routing"},{"id":"ORD-05","customerName":"Hoàng Lan Anh","direction":"TB_TO_HN","seats":1,"pickup":{"point_id":"TB_075","city":"TB","area":"TP Thái Bình","street":"","lat":20.460574,"lon":106.382249},"dropoff":{"point_id":"HN_121","city":"HN","area":"Quận Hà Đông","street":"","lat":20.928585,"lon":105.722189},"assignedCar":null,"status":"Chờ routing"},{"id":"ORD-06","customerName":"Vũ Đức Hải","direction":"HN_TO_TB","seats":2,"pickup":{"point_id":"HN_011","city":"HN","area":"Quận Hoàng Mai","street":"Ngõ 467 Đường Lĩnh Nam","lat":20.98367,"lon":105.882269},"dropoff":{"point_id":"TB_009","city":"TB","area":"TP Thái Bình","street":"","lat":20.438872,"lon":106.341173},"assignedCar":null,"status":"Chờ routing"},{"id":"ORD-07","customerName":"Đặng Thu Hà","direction":"HN_TO_TB","seats":1,"pickup":{"point_id":"HN_045","city":"HN","area":"Quận Long Biên","street":"Đường Nguyễn Văn Cừ","lat":21.048687,"lon":105.882131},"dropoff":{"point_id":"TB_040","city":"TB","area":"TP Thái Bình","street":"","lat":20.493185,"lon":106.362461},"assignedCar":null,"status":"Chờ routing"},{"id":"ORD-08","customerName":"Bùi Quang Minh","direction":"HN_TO_TB","seats":2,"pickup":{"point_id":"HN_113","city":"HN","area":"Quận Long Biên","street":"","lat":21.052724,"lon":105.929384},"dropoff":{"point_id":"TB_067","city":"TB","area":"TP Thái Bình","street":"","lat":20.468413,"lon":106.373441},"assignedCar":null,"status":"Chờ routing"}]}</script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const DATA = JSON.parse(document.getElementById("dispatch-data").textContent);
+
+      const CAR_CONFIG = [
+        { id: "XE_TB_1", city: "TB", dir: "TB_TO_HN", color: "#0284c7", depot: DATA.depots.TB },
+        { id: "XE_TB_2", city: "TB", dir: "TB_TO_HN", color: "#0d9488", depot: DATA.depots.TB },
+        { id: "XE_TB_3", city: "TB", dir: "TB_TO_HN", color: "#2563eb", depot: DATA.depots.TB },
+        { id: "XE_HN_1", city: "HN", dir: "HN_TO_TB", color: "#7c3aed", depot: DATA.depots.HN },
+        { id: "XE_HN_2", city: "HN", dir: "HN_TO_TB", color: "#db2777", depot: DATA.depots.HN },
+        { id: "XE_HN_3", city: "HN", dir: "HN_TO_TB", color: "#ea580c", depot: DATA.depots.HN },
+      ];
+
+      const COST_PER_KM = 2500;
+      const COST_PER_MIN = 500;
+      const TOLL_PER_TRIP = 100000;
+      const STOP_SERVICE_MIN = 3.0;
+      const SAFE_TRIP_MIN = 160.0;
+      const SOFT_END_PENALTY_PER_MIN = 5000;
+
+      const OSRM_ROUTE_CACHE = new Map();
+
+      const state = {
+        orders: DATA.seedOrders.map((o) => ({ ...o })),
+        routesByCar: {},
+        selectedCar: null,
+        algo: "S2",
+        nextOrderSeq: DATA.seedOrders.length + 1,
+        roadSource: "osrm",
+      };
+
+      const POINT_BY_LABEL = new Map();
+      const POINT_BY_ID = new Map();
+
+      function formatPointOption(pt) {
+        const streetPart = pt.street ? `${pt.street}, ` : "";
+        return `${pt.point_id} — ${streetPart}${pt.area}`;
+      }
+
+      function indexPoints() {
+        for (const city of ["TB", "HN"]) {
+          for (const pt of DATA.pool[city]) {
+            const label = formatPointOption(pt);
+            POINT_BY_LABEL.set(label.toLowerCase(), pt);
+            POINT_BY_ID.set(pt.point_id.toLowerCase(), pt);
+          }
+        }
+      }
+
+      function resolvePointInput(rawVal, city) {
+        const q = String(rawVal || "").trim().toLowerCase();
+        if (!q) return null;
+        if (POINT_BY_LABEL.has(q)) {
+          const p = POINT_BY_LABEL.get(q);
+          return p.city === city ? p : null;
+        }
+        const idPart = q.split("—")[0].trim();
+        if (POINT_BY_ID.has(idPart)) {
+          const p = POINT_BY_ID.get(idPart);
+          return p.city === city ? p : null;
+        }
+        return DATA.pool[city].find((pt) => formatPointOption(pt).toLowerCase().includes(q)) || null;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function announce(msg) {
+        document.getElementById("live-announcer").textContent = msg;
+      }
+
+      // Initialize Leaflet Map with real street tiles (Google Maps / Carto / Esri, compatible with file://)
+      const googleLayer = L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+        maxZoom: 20,
+        attribution: "&copy; Google Maps",
+      });
+
+      const cartoLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap &copy; CARTO",
+      });
+
+      const esriLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "&copy; Esri",
+      });
+
+      const map = L.map("dispatch-map", {
+        center: [20.73, 106.08],
+        zoom: 10,
+        layers: [googleLayer],
+      });
+
+      L.control.layers(
+        {
+          "Google Maps (Đường bộ)": googleLayer,
+          "Carto Voyager (Sáng rõ)": cartoLayer,
+          "Esri Street Map": esriLayer,
+        },
+        null,
+        { position: "topright" }
+      ).addTo(map);
+
+      const zoneLayer = L.layerGroup().addTo(map);
+      const depotLayer = L.layerGroup().addTo(map);
+      const routeLayer = L.layerGroup().addTo(map);
+      const stopLayer = L.layerGroup().addTo(map);
+
+      function initGeoAndDepots() {
+        for (const poly of DATA.geo.TB) {
+          for (const ring of poly.rings) {
+            const latLngs = ring.map(([lon, lat]) => [lat, lon]);
+            L.polygon(latLngs, {
+              color: "#2563eb",
+              weight: 1.5,
+              fillColor: "#3b82f6",
+              fillOpacity: 0.06,
+              interactive: false,
+            }).addTo(zoneLayer);
+          }
+        }
+        for (const poly of DATA.geo.HN) {
+          for (const ring of poly.rings) {
+            const latLngs = ring.map(([lon, lat]) => [lat, lon]);
+            L.polygon(latLngs, {
+              color: "#64748b",
+              weight: 1.1,
+              fillColor: "#0f172a",
+              fillOpacity: 0.04,
+              interactive: false,
+            }).addTo(zoneLayer);
+          }
+        }
+
+        for (const [dp, lbl] of [[DATA.depots.TB, "Bãi xe TB"], [DATA.depots.HN, "Bãi xe HN"]]) {
+          const icon = L.divIcon({
+            className: "",
+            html: `<span class="depot-pin">${lbl}</span>`,
+            iconSize: [74, 22],
+            iconAnchor: [37, 11],
+          });
+          L.marker([dp.lat, dp.lon], { icon })
+            .bindPopup(`<strong>${escapeHtml(dp.area)}</strong><br>${dp.lat.toFixed(5)}, ${dp.lon.toFixed(5)}`)
+            .addTo(depotLayer);
+        }
+      }
+
+      // Fast distance/time heuristic for client-side DARP sequencing, followed by real OSRM road geometry
+      function haversineKm(a, b) {
+        const R = 6371.0;
+        const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+        const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+        const la1 = (a.lat * Math.PI) / 180;
+        const la2 = (b.lat * Math.PI) / 180;
+        const s =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+      }
+
+      function estimateLeg(a, b) {
+        if (Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lon - b.lon) < 1e-6) {
+          return { km: 0, min: 0 };
+        }
+        const air = haversineKm(a, b);
+        const cityA = a.lat < 20.7 ? "TB" : "HN";
+        const cityB = b.lat < 20.7 ? "TB" : "HN";
+        const km = air * 1.24;
+        const speedKmh = cityA !== cityB ? 78.0 : cityA === "HN" ? 35.0 : 42.0;
+        return { km, min: (km / speedKmh) * 60.0 };
+      }
+
+      function buildPermutations(n) {
+        const res = [];
+        const used = new Array(n).fill(false);
+        const cur = [];
+        function bt() {
+          if (cur.length === n) {
+            res.push(cur.slice());
+            return;
+          }
+          for (let i = 0; i < n; i++) {
+            if (!used[i]) {
+              used[i] = true;
+              cur.push(i);
+              bt();
+              cur.pop();
+              used[i] = false;
+            }
+          }
+        }
+        bt();
+        return res;
+      }
+
+      function evaluateStopSequence(startLoc, orders, stopSeq, distMat, timeMat) {
+        const k = orders.length;
+        let currIdx = 0;
+        let currMin = 0.0;
+        let totalKm = 0.0;
+        let deadheadKm = 0.0;
+        let onboard = 0;
+        const pickArr = new Array(k).fill(0);
+        const dropArr = new Array(k).fill(0);
+        const stops = [
+          {
+            step: 0,
+            code: "START",
+            type: "START",
+            requestId: "-",
+            customerName: "",
+            seats: 0,
+            point: startLoc,
+            arrivalMin: 0,
+            onboardAfter: 0,
+          },
+        ];
+
+        for (let sIdx = 0; sIdx < stopSeq.length; sIdx++) {
+          const [stype, pos] = stopSeq[sIdx];
+          const nextIdx = stype === "PICKUP" ? 1 + pos : 1 + k + pos;
+          const legKm = distMat[currIdx][nextIdx];
+          const legMin = timeMat[currIdx][nextIdx];
+          totalKm += legKm;
+          if (onboard === 0) deadheadKm += legKm;
+          currMin += legMin;
+          const arr = currMin;
+          if (stype === "PICKUP") {
+            pickArr[pos] = arr;
+            onboard += orders[pos].seats;
+          } else {
+            dropArr[pos] = arr;
+            onboard -= orders[pos].seats;
+          }
+          stops.push({
+            step: sIdx + 1,
+            code: (stype === "PICKUP" ? "P" : "D") + pos,
+            type: stype,
+            requestId: orders[pos].id,
+            customerName: orders[pos].customerName || "",
+            seats: orders[pos].seats,
+            point: stype === "PICKUP" ? orders[pos].pickup : orders[pos].dropoff,
+            arrivalMin: arr,
+            onboardAfter: onboard,
+          });
+          currMin += STOP_SERVICE_MIN;
+          currIdx = nextIdx;
+        }
+
+        const durationMin = currMin;
+        const costVnd = COST_PER_KM * totalKm + COST_PER_MIN * durationMin + (totalKm > 0 ? TOLL_PER_TRIP : 0);
+        const excessWeighted = [];
+        for (let i = 0; i < k; i++) {
+          const ride = dropArr[i] - pickArr[i];
+          const direct = timeMat[1 + i][1 + k + i];
+          const ex = Math.max(0, ride - direct);
+          for (let s = 0; s < orders[i].seats; s++) excessWeighted.push(ex);
+        }
+        excessWeighted.sort((a, b) => a - b);
+        const avgExcess = excessWeighted.reduce((a, b) => a + b, 0) / Math.max(1, excessWeighted.length);
+        const p95Idx = Math.min(excessWeighted.length - 1, Math.floor(0.95 * (excessWeighted.length - 1)));
+        const p95Excess = excessWeighted[p95Idx] || 0;
+
+        return {
+          stopSeq,
+          stops,
+          totalKm,
+          deadheadKm,
+          durationMin,
+          costVnd,
+          avgExcess,
+          p95Excess,
+          roadLatLngs: stops.map((s) => [s.point.lat, s.point.lon]),
+          isRealRoad: false,
+        };
+      }
+
+      function solveVehicleRoute(car, orders, algo) {
+        const k = orders.length;
+        if (k === 0) return null;
+
+        const nodes = [car.depot, ...orders.map((o) => o.pickup), ...orders.map((o) => o.dropoff)];
+        const n = nodes.length;
+        const distMat = Array.from({ length: n }, () => new Array(n).fill(0));
+        const timeMat = Array.from({ length: n }, () => new Array(n).fill(0));
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            if (i === j) continue;
+            const leg = estimateLeg(nodes[i], nodes[j]);
+            distMat[i][j] = leg.km;
+            timeMat[i][j] = leg.min;
+          }
+        }
+
+        if (k === 1) {
+          return evaluateStopSequence(car.depot, orders, [["PICKUP", 0], ["DROPOFF", 0]], distMat, timeMat);
+        }
+
+        if (algo === "S0") {
+          const seq = [];
+          let curr = 0;
+          const up = new Set(Array.from({ length: k }, (_, i) => i));
+          while (up.size > 0) {
+            let best = null;
+            for (const p of up) {
+              if (best === null || distMat[curr][1 + p] < distMat[curr][1 + best]) best = p;
+            }
+            seq.push(["PICKUP", best]);
+            curr = 1 + best;
+            up.delete(best);
+          }
+          const ud = new Set(Array.from({ length: k }, (_, i) => i));
+          while (ud.size > 0) {
+            let best = null;
+            for (const d of ud) {
+              if (best === null || distMat[curr][1 + k + d] < distMat[curr][1 + k + best]) best = d;
+            }
+            seq.push(["DROPOFF", best]);
+            curr = 1 + k + best;
+            ud.delete(best);
+          }
+          return evaluateStopSequence(car.depot, orders, seq, distMat, timeMat);
+        }
+
+        const perms = buildPermutations(k);
+        const pickByLast = Array.from({ length: k }, () => []);
+        for (const pOrder of perms) {
+          let cost = 0;
+          let t = 0;
+          let curr = 0;
+          const pickArr = new Array(k);
+          for (let i = 0; i < k; i++) {
+            const nxt = 1 + pOrder[i];
+            cost += COST_PER_KM * distMat[curr][nxt] + COST_PER_MIN * timeMat[curr][nxt];
+            t += timeMat[curr][nxt];
+            pickArr[pOrder[i]] = t;
+            t += STOP_SERVICE_MIN;
+            curr = nxt;
+          }
+          pickByLast[pOrder[k - 1]].push({ order: pOrder, cost, pickEnd: t, pickArr });
+        }
+
+        const dropByLastP = Array.from({ length: k }, () => []);
+        for (let lastP = 0; lastP < k; lastP++) {
+          const list = [];
+          for (const dOrder of perms) {
+            let cost = 0;
+            let t = 0;
+            let curr = 1 + lastP;
+            const dropRel = new Array(k);
+            for (let i = 0; i < k; i++) {
+              const nxt = 1 + k + dOrder[i];
+              cost += COST_PER_KM * distMat[curr][nxt] + COST_PER_MIN * timeMat[curr][nxt];
+              t += timeMat[curr][nxt];
+              dropRel[dOrder[i]] = t;
+              t += STOP_SERVICE_MIN;
+              curr = nxt;
+            }
+            list.push({ order: dOrder, cost, dropDur: t, dropRel });
+          }
+          list.sort((a, b) => a.cost - b.cost);
+          dropByLastP[lastP] = list;
+        }
+
+        let bestSeq = null;
+        if (algo === "S1") {
+          let bestObj = Infinity;
+          for (let lastP = 0; lastP < k; lastP++) {
+            pickByLast[lastP].sort((a, b) => a.cost - b.cost);
+            const pBest = pickByLast[lastP][0];
+            const dBest = dropByLastP[lastP][0];
+            const totalObj = pBest.cost + dBest.cost;
+            if (totalObj < bestObj) {
+              bestObj = totalObj;
+              bestSeq = [
+                ...pBest.order.map((pos) => ["PICKUP", pos]),
+                ...dBest.order.map((pos) => ["DROPOFF", pos]),
+              ];
+            }
+          }
+        } else {
+          const ladder = [[1.35, 15], [1.50, 25], [1.75, 35], [2.00, 45], null];
+          const pCap = k <= 5 ? 120 : 60;
+          const dCap = k <= 5 ? 120 : 180;
+          for (let lastP = 0; lastP < k; lastP++) pickByLast[lastP].sort((a, b) => a.cost - b.cost);
+
+          for (const bound of ladder) {
+            let bestObj = Infinity;
+            let found = null;
+            for (let lastP = 0; lastP < k; lastP++) {
+              const pList = pickByLast[lastP].slice(0, pCap);
+              const dList = dropByLastP[lastP].slice(0, dCap);
+              for (const pCand of pList) {
+                for (const dCand of dList) {
+                  let ok = true;
+                  if (bound !== null) {
+                    const [alpha, delta] = bound;
+                    for (let i = 0; i < k; i++) {
+                      const ride = pCand.pickEnd + dCand.dropRel[i] - pCand.pickArr[i];
+                      const maxRide = alpha * timeMat[1 + i][1 + k + i] + delta;
+                      if (ride > maxRide) {
+                        ok = false;
+                        break;
+                      }
+                    }
+                  }
+                  if (!ok) continue;
+                  const totalDur = pCand.pickEnd + dCand.dropDur;
+                  const softPen = Math.max(0, totalDur - SAFE_TRIP_MIN) * SOFT_END_PENALTY_PER_MIN;
+                  const obj = pCand.cost + dCand.cost + softPen;
+                  if (obj < bestObj) {
+                    bestObj = obj;
+                    found = [
+                      ...pCand.order.map((pos) => ["PICKUP", pos]),
+                      ...dCand.order.map((pos) => ["DROPOFF", pos]),
+                    ];
+                  }
+                }
+              }
+            }
+            if (found !== null) {
+              bestSeq = found;
+              break;
+            }
+          }
+        }
+
+        return evaluateStopSequence(car.depot, orders, bestSeq, distMat, timeMat);
+      }
+
+      // Fetch real road-following route geometry & leg distances/durations via OSRM /route/v1/driving/
+      async function fetchOsrmRoadForRoute(routeObj) {
+        const stops = routeObj.stops;
+        const coordKey = stops.map((s) => `${s.point.lon.toFixed(5)},${s.point.lat.toFixed(5)}`).join(";");
+
+        let osrmRoute = OSRM_ROUTE_CACHE.get(coordKey);
+        if (!osrmRoute) {
+          const url = `https://router.project-osrm.org/route/v1/driving/${coordKey}?overview=full&geometries=geojson`;
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 9000);
+          try {
+            const resp = await fetch(url, { signal: ctrl.signal });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const payload = await resp.json();
+            if (payload.code !== "Ok" || !payload.routes || !payload.routes.length) {
+              throw new Error("OSRM no route");
+            }
+            osrmRoute = payload.routes[0];
+            OSRM_ROUTE_CACHE.set(coordKey, osrmRoute);
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+
+        // Convert GeoJSON [lon, lat] -> Leaflet [lat, lon]
+        routeObj.roadLatLngs = osrmRoute.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+        routeObj.isRealRoad = true;
+
+        // Recompute real arrival minutes & km using OSRM legs
+        if (osrmRoute.legs && osrmRoute.legs.length === stops.length - 1) {
+          let currMin = 0;
+          let totalKm = 0;
+          let deadheadKm = 0;
+          const pickArr = {};
+          const dropArr = {};
+
+          for (let i = 0; i < osrmRoute.legs.length; i++) {
+            const leg = osrmRoute.legs[i];
+            const legKm = leg.distance / 1000.0;
+            const legMin = leg.duration / 60.0;
+            const prevStop = stops[i];
+            const nxtStop = stops[i + 1];
+
+            totalKm += legKm;
+            if (prevStop.onboardAfter === 0) deadheadKm += legKm;
+            currMin += legMin;
+            nxtStop.arrivalMin = currMin;
+
+            if (nxtStop.type === "PICKUP") pickArr[nxtStop.requestId] = currMin;
+            if (nxtStop.type === "DROPOFF") dropArr[nxtStop.requestId] = currMin;
+            currMin += STOP_SERVICE_MIN;
+          }
+
+          routeObj.totalKm = totalKm;
+          routeObj.deadheadKm = deadheadKm;
+          routeObj.durationMin = currMin;
+          routeObj.costVnd = COST_PER_KM * totalKm + COST_PER_MIN * currMin + (totalKm > 0 ? TOLL_PER_TRIP : 0);
+
+          const excessWeighted = [];
+          for (const ord of routeObj.orders) {
+            const ride = (dropArr[ord.id] || 0) - (pickArr[ord.id] || 0);
+            const direct = estimateLeg(ord.pickup, ord.dropoff).min;
+            const ex = Math.max(0, ride - direct);
+            for (let s = 0; s < ord.seats; s++) excessWeighted.push(ex);
+          }
+          excessWeighted.sort((a, b) => a - b);
+          routeObj.avgExcess = excessWeighted.reduce((a, b) => a + b, 0) / Math.max(1, excessWeighted.length);
+          const p95Idx = Math.min(excessWeighted.length - 1, Math.floor(0.95 * (excessWeighted.length - 1)));
+          routeObj.p95Excess = excessWeighted[p95Idx] || 0;
+        }
+      }
+
+      async function runRouting() {
+        const routeBtn = document.getElementById("run-routing-btn");
+        routeBtn.setAttribute("aria-busy", "true");
+        routeBtn.textContent = "Đang tìm lộ trình đường bộ...";
+
+        const algoRadio = document.querySelector('input[name="algo"]:checked');
+        state.algo = algoRadio ? algoRadio.value : "S2";
+
+        const carBuckets = {};
+        const carSeats = {};
+        for (const c of CAR_CONFIG) {
+          carBuckets[c.id] = [];
+          carSeats[c.id] = 0;
+        }
+
+        for (const ord of state.orders) {
+          const candidates = CAR_CONFIG.filter((c) => c.dir === ord.direction);
+          let chosen = null;
+          for (const c of candidates) {
+            if (carSeats[c.id] + ord.seats <= 6) {
+              if (chosen === null || carSeats[c.id] < carSeats[chosen.id]) chosen = c;
+            }
+          }
+          if (chosen) {
+            carBuckets[chosen.id].push(ord);
+            carSeats[chosen.id] += ord.seats;
+            ord.assignedCar = chosen.id;
+            ord.status = chosen.id;
+          } else {
+            ord.assignedCar = null;
+            ord.status = "Hết chỗ";
+          }
+        }
+
+        state.routesByCar = {};
+        const activeRoutes = [];
+        for (const c of CAR_CONFIG) {
+          const solved = solveVehicleRoute(c, carBuckets[c.id], state.algo);
+          if (solved) {
+            const routeObj = {
+              car: c,
+              orders: carBuckets[c.id],
+              usedSeats: carSeats[c.id],
+              ...solved,
+            };
+            state.routesByCar[c.id] = routeObj;
+            activeRoutes.push(routeObj);
+          }
+        }
+
+        // Fetch real OSRM road geometry in parallel
+        let realRoadSuccess = 0;
+        await Promise.all(
+          activeRoutes.map(async (r) => {
+            try {
+              await fetchOsrmRoadForRoute(r);
+              realRoadSuccess++;
+            } catch (_) {
+              r.isRealRoad = false;
+            }
+          })
+        );
+        state.roadSource = activeRoutes.length === 0 || realRoadSuccess > 0 ? "osrm" : "offline";
+
+        routeBtn.removeAttribute("aria-busy");
+        routeBtn.textContent = "Thực hiện Routing";
+
+        renderAll(true);
+        const assignedCount = state.orders.filter((o) => o.assignedCar).length;
+        announce(`Đã hoàn tất routing (${state.algo}) cho ${assignedCount}/${state.orders.length} đơn khách.`);
+      }
+
+      function renderMap(fitView = false) {
+        routeLayer.clearLayers();
+        stopLayer.clearLayers();
+
+        const visibleCars = state.selectedCar
+          ? CAR_CONFIG.filter((c) => c.id === state.selectedCar)
+          : CAR_CONFIG;
+
+        const isolated = state.selectedCar !== null;
+        const boundsPts = [];
+
+        if (!isolated) {
+          for (const ord of state.orders) {
+            if (ord.assignedCar) continue;
+            for (const [pt, lbl] of [[ord.pickup, "Đón"], [ord.dropoff, "Trả"]]) {
+              L.circleMarker([pt.lat, pt.lon], {
+                radius: 5.5,
+                color: "#ffffff",
+                weight: 1.5,
+                fillColor: "#64748b",
+                fillOpacity: 0.9,
+              })
+                .bindPopup(`<strong>${ord.id} (${lbl} - Chờ routing)</strong><br>${escapeHtml(pt.point_id)} · ${escapeHtml(pt.area)}`)
+                .addTo(stopLayer);
+              boundsPts.push([pt.lat, pt.lon]);
+            }
+          }
+        }
+
+        visibleCars.forEach((car) => {
+          const route = state.routesByCar[car.id];
+          if (!route) return;
+
+          // White casing underline for crisp road visibility
+          L.polyline(route.roadLatLngs, {
+            color: "#ffffff",
+            weight: isolated ? 8 : 6,
+            opacity: 0.9,
+          }).addTo(routeLayer);
+
+          // Colored vehicle route following real streets
+          const line = L.polyline(route.roadLatLngs, {
+            color: car.color,
+            weight: isolated ? 5 : 3.6,
+            opacity: isolated ? 0.98 : 0.88,
+            dashArray: route.isRealRoad ? null : "7 6",
+          })
+            .bindPopup(
+              `<strong>${car.id}</strong> (${car.dir === "TB_TO_HN" ? "TB → HN" : "HN → TB"})<br>` +
+              `${route.usedSeats}/6 ghế · ${route.totalKm.toFixed(1)} km · ${Math.round(route.durationMin)} phút`
+            )
+            .addTo(routeLayer);
+
+          line.on("click", () => {
+            state.selectedCar = state.selectedCar === car.id ? null : car.id;
+            renderStatsAndFleet();
+            renderMap(true);
+            renderRouteDetails();
+          });
+
+          boundsPts.push(...route.roadLatLngs);
+
+          route.stops.forEach((st) => {
+            if (st.step === 0) return;
+            const bg = isolated
+              ? st.type === "PICKUP"
+                ? "#0284c7"
+                : "#059669"
+              : car.color;
+
+            const icon = L.divIcon({
+              className: "",
+              html: `<span class="stop-pin" style="background:${bg}">${st.step}</span>`,
+              iconSize: [24, 24],
+              iconAnchor: [12, 12],
+            });
+
+            const streetTxt = st.point.street ? `<br>${escapeHtml(st.point.street)}` : "";
+            const cnameTxt = st.customerName ? ` (${escapeHtml(st.customerName)})` : "";
+            L.marker([st.point.lat, st.point.lon], { icon })
+              .bindPopup(
+                `<strong>${car.id} · Bước ${st.step} (${st.code})</strong><br>` +
+                `Đơn: ${escapeHtml(st.requestId)}${cnameTxt} · ${st.seats} ghế<br>` +
+                `${escapeHtml(st.point.point_id)} — ${escapeHtml(st.point.area)}${streetTxt}<br>` +
+                `Dự kiến: +${Math.round(st.arrivalMin)} phút · Trên xe: ${st.onboardAfter}/6`
+              )
+              .addTo(stopLayer);
+          });
+        });
+
+        if (fitView && boundsPts.length > 0) {
+          map.fitBounds(boundsPts, { padding: [36, 36], maxZoom: 14 });
+        }
+
+        const badge = document.getElementById("map-filter-badge");
+        const resetBtn = document.getElementById("show-all-cars-btn");
+        if (state.selectedCar) {
+          badge.textContent = `Chỉ xem: ${state.selectedCar}`;
+          resetBtn.hidden = false;
+        } else {
+          badge.textContent = "Hiển thị: Tất cả 6 xe";
+          resetBtn.hidden = true;
+        }
+      }
+
+      function renderRouteDetails() {
+        const grid = document.getElementById("route-details-grid");
+        const roadTxt = state.roadSource === "osrm" ? "Đường bộ OSRM" : "Ước lượng offline";
+        document.getElementById("algo-status-pill").textContent = `Thuật toán: ${state.algo} · ${roadTxt}`;
+
+        const visibleCars = state.selectedCar
+          ? CAR_CONFIG.filter((c) => c.id === state.selectedCar)
+          : CAR_CONFIG;
+
+        grid.innerHTML = visibleCars
+          .map((car) => {
+            const route = state.routesByCar[car.id];
+            if (!route) {
+              return `
+                <article class="route-card">
+                  <div class="route-card-head">
+                    <span style="display:inline-flex;align-items:center;gap:0.35rem">
+                      <span class="dot" style="background:${car.color}"></span>${car.id}
+                    </span>
+                    <span class="status-chip">Chưa có khách</span>
+                  </div>
+                  <div class="route-stats"><span>Chiều: ${car.dir === "TB_TO_HN" ? "TB → HN" : "HN → TB"}</span><span>0/6 ghế</span></div>
+                </article>`;
+            }
+
+            const seqTxt = route.stopSeq.map(([t, p]) => (t === "PICKUP" ? "P" : "D") + p).join(" → ");
+            const stopItems = route.stops
+              .map(
+                (st) => `
+              <li class="stop-mini-item">
+                <span><strong>${st.step === 0 ? "START" : `${st.step}:${st.code}`}</strong> · ${escapeHtml(st.point.point_id)} (${escapeHtml(st.point.area)})</span>
+                <span style="font-family:var(--font-mono);color:var(--text-secondary)">+${Math.round(st.arrivalMin)}p · [${st.onboardAfter}/6]</span>
+              </li>`
+              )
+              .join("");
+
+            return `
+              <article class="route-card">
+                <div class="route-card-head">
+                  <span style="display:inline-flex;align-items:center;gap:0.35rem">
+                    <span class="dot" style="background:${car.color}"></span>${car.id} (${car.dir === "TB_TO_HN" ? "TB→HN" : "HN→TB"})
+                  </span>
+                  <span class="status-chip routed">${route.usedSeats}/6 ghế (${route.orders.length} đơn)</span>
+                </div>
+                <div class="route-stats">
+                  <span><strong>${route.totalKm.toFixed(1)} km</strong></span>
+                  <span><strong>${Math.round(route.durationMin)} phút</strong></span>
+                  <span><strong>${Math.round(route.costVnd).toLocaleString("en-US")} đ</strong></span>
+                  <span>Đi vòng TB/P95: ${route.avgExcess.toFixed(1)} / ${route.p95Excess.toFixed(1)}p</span>
+                </div>
+                <div class="seq-code">START → ${escapeHtml(seqTxt)}</div>
+                <ul class="stop-mini-list">${stopItems}</ul>
+              </article>`;
+          })
+          .join("");
+      }
+
+      function renderStatsAndFleet() {
+        const totalOrders = state.orders.length;
+        const totalSeats = state.orders.reduce((s, o) => s + o.seats, 0);
+        const assignedOrders = state.orders.filter((o) => o.assignedCar).length;
+        const pendingOrders = totalOrders - assignedOrders;
+
+        let totalKm = 0;
+        let totalCost = 0;
+        for (const r of Object.values(state.routesByCar)) {
+          totalKm += r.totalKm;
+          totalCost += r.costVnd;
+        }
+
+        document.getElementById("stat-orders").textContent = `${totalOrders} / ${totalSeats}g`;
+        document.getElementById("stat-assigned").textContent = `${assignedOrders} / ${pendingOrders}`;
+        document.getElementById("stat-cost").textContent = `${totalKm.toFixed(1)} km · ${Math.round(totalCost / 1000)}k đ`;
+
+        const fleetEl = document.getElementById("fleet-cards");
+        fleetEl.innerHTML = CAR_CONFIG.map((car) => {
+          const route = state.routesByCar[car.id];
+          const used = route ? route.usedSeats : 0;
+          const isPressed = state.selectedCar === car.id;
+          const slots = Array.from({ length: 6 }, (_, i) => `<span class="seat-slot ${i < used ? "used" : ""}"></span>`).join("");
+          const dirTxt = car.dir === "TB_TO_HN" ? "TB→HN" : "HN→TB";
+          const routeTxt = route ? `${route.totalKm.toFixed(1)} km · ${Math.round(route.durationMin)}p` : "Trống";
+
+          return `
+            <button type="button" class="car-card" data-car="${car.id}" aria-pressed="${isPressed}" style="--car-color:${car.color}">
+              <span class="car-head">
+                <span style="display:inline-flex;align-items:center;gap:0.35rem">
+                  <span class="dot" style="background:${car.color}"></span>${car.id}
+                </span>
+                <span>${used}/6 ghế</span>
+              </span>
+              <span class="seat-bar" aria-hidden="true">${slots}</span>
+              <span class="car-meta">
+                <span>${dirTxt}</span>
+                <span>${routeTxt}</span>
+              </span>
+            </button>`;
+        }).join("");
+      }
+
+      function renderOrderList() {
+        const listEl = document.getElementById("order-list");
+        if (state.orders.length === 0) {
+          listEl.innerHTML = `<li class="order-item"><span>Chưa có đơn khách nào.</span></li>`;
+          return;
+        }
+
+        listEl.innerHTML = state.orders
+          .map((ord) => {
+            const chipCls = ord.assignedCar ? "routed" : ord.status === "Hết chỗ" ? "rejected" : "";
+            const namePart = ord.customerName ? `${escapeHtml(ord.customerName)} · ` : "";
+            return `
+              <li class="order-item">
+                <div style="min-inline-size:0">
+                  <div class="order-title">
+                    <span>${ord.id}</span>
+                    <span>${ord.seats}g</span>
+                    <span class="status-chip ${chipCls}">${escapeHtml(ord.status)}</span>
+                  </div>
+                  <div class="order-sub">${namePart}${escapeHtml(ord.pickup.point_id)} (${escapeHtml(ord.pickup.area)}) → ${escapeHtml(ord.dropoff.point_id)} (${escapeHtml(ord.dropoff.area)})</div>
+                </div>
+                <button type="button" class="btn btn-sm remove-order-btn" data-id="${ord.id}" aria-label="Xóa đơn ${ord.id}">✕</button>
+              </li>`;
+          })
+          .join("");
+      }
+
+      function renderAll(fitView = false) {
+        renderStatsAndFleet();
+        renderOrderList();
+        renderMap(fitView);
+        renderRouteDetails();
+      }
+
+      function syncDirectionDatalists() {
+        const dir = document.querySelector('input[name="direction"]:checked').value;
+        const originCity = dir === "TB_TO_HN" ? "TB" : "HN";
+        const destCity = dir === "TB_TO_HN" ? "HN" : "TB";
+
+        const pList = document.getElementById("pickup-list");
+        const dList = document.getElementById("dropoff-list");
+        pList.innerHTML = DATA.pool[originCity].map((pt) => `<option value="${escapeHtml(formatPointOption(pt))}"></option>`).join("");
+        dList.innerHTML = DATA.pool[destCity].map((pt) => `<option value="${escapeHtml(formatPointOption(pt))}"></option>`).join("");
+
+        document.getElementById("pickup-input").value = "";
+        document.getElementById("dropoff-input").value = "";
+        document.getElementById("pickup-input").setCustomValidity("");
+        document.getElementById("dropoff-input").setCustomValidity("");
+        document.getElementById("form-error").textContent = "";
+      }
+
+      // Wire Form & Controls
+      const form = document.getElementById("booking-form");
+      const pickupInput = document.getElementById("pickup-input");
+      const dropoffInput = document.getElementById("dropoff-input");
+      const formError = document.getElementById("form-error");
+
+      document.querySelectorAll('input[name="direction"]').forEach((r) => {
+        r.addEventListener("change", syncDirectionDatalists);
+      });
+
+      [pickupInput, dropoffInput].forEach((inp) => {
+        inp.addEventListener("input", () => {
+          inp.setCustomValidity("");
+          formError.textContent = "";
+        });
+      });
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const dir = document.querySelector('input[name="direction"]:checked').value;
+        const originCity = dir === "TB_TO_HN" ? "TB" : "HN";
+        const destCity = dir === "TB_TO_HN" ? "HN" : "TB";
+
+        const pk = resolvePointInput(pickupInput.value, originCity);
+        const dp = resolvePointInput(dropoffInput.value, destCity);
+
+        if (!pk) {
+          const msg = `Vui lòng chọn điểm đón hợp lệ tại ${originCity === "TB" ? "Thái Bình" : "Hà Nội"}.`;
+          pickupInput.setCustomValidity(msg);
+          formError.textContent = msg;
+          pickupInput.focus();
+          return;
+        }
+        if (!dp) {
+          const msg = `Vui lòng chọn điểm trả hợp lệ tại ${destCity === "TB" ? "Thái Bình" : "Hà Nội"}.`;
+          dropoffInput.setCustomValidity(msg);
+          formError.textContent = msg;
+          dropoffInput.focus();
+          return;
+        }
+
+        const seats = Number(document.querySelector('input[name="seats"]:checked').value);
+        const cname = document.getElementById("customer-name").value.trim();
+        const oid = `ORD-${String(state.nextOrderSeq++).padStart(2, "0")}`;
+
+        state.orders.push({
+          id: oid,
+          customerName: cname,
+          direction: dir,
+          seats,
+          pickup: pk,
+          dropoff: dp,
+          assignedCar: null,
+          status: "Chờ routing",
+        });
+
+        form.reset();
+        document.getElementById("dir-tb-hn").checked = dir === "TB_TO_HN";
+        document.getElementById("dir-hn-tb").checked = dir === "HN_TO_TB";
+        document.getElementById("seats-1").checked = true;
+        formError.textContent = "";
+        renderAll(false);
+        announce(`Đã thêm đơn ${oid} (${seats} ghế). Nhấn Thực hiện Routing để xếp tuyến.`);
+      });
+
+      document.getElementById("add-sample-btn").addEventListener("click", () => {
+        const dir = document.querySelector('input[name="direction"]:checked').value;
+        const oCity = dir === "TB_TO_HN" ? "TB" : "HN";
+        const dCity = dir === "TB_TO_HN" ? "HN" : "TB";
+        const pk = DATA.pool[oCity][Math.floor(Math.random() * DATA.pool[oCity].length)];
+        const dp = DATA.pool[dCity][Math.floor(Math.random() * DATA.pool[dCity].length)];
+        const seats = [1, 1, 1, 2, 2, 3][Math.floor(Math.random() * 6)];
+        const oid = `ORD-${String(state.nextOrderSeq++).padStart(2, "0")}`;
+        state.orders.push({
+          id: oid,
+          customerName: `Khách ${oid}`,
+          direction: dir,
+          seats,
+          pickup: pk,
+          dropoff: dp,
+          assignedCar: null,
+          status: "Chờ routing",
+        });
+        renderAll(false);
+        announce(`Đã thêm đơn mẫu ${oid}.`);
+      });
+
+      document.getElementById("clear-orders-btn").addEventListener("click", () => {
+        state.orders = [];
+        state.routesByCar = {};
+        state.selectedCar = null;
+        renderAll(false);
+        announce("Đã xóa toàn bộ đơn khách.");
+      });
+
+      document.getElementById("order-list").addEventListener("click", (e) => {
+        const btn = e.target.closest(".remove-order-btn");
+        if (!btn) return;
+        const oid = btn.dataset.id;
+        state.orders = state.orders.filter((o) => o.id !== oid);
+        renderAll(false);
+        announce(`Đã xóa đơn ${oid}.`);
+      });
+
+      // Toggle individual vehicle route on click (click again to restore all)
+      document.getElementById("fleet-cards").addEventListener("click", (e) => {
+        const card = e.target.closest(".car-card");
+        if (!card) return;
+        const carId = card.dataset.car;
+        state.selectedCar = state.selectedCar === carId ? null : carId;
+        renderStatsAndFleet();
+        renderMap(true);
+        renderRouteDetails();
+        announce(state.selectedCar ? `Chỉ hiển thị lộ trình của ${state.selectedCar}.` : "Hiển thị lộ trình tất cả 6 xe.");
+      });
+
+      document.getElementById("show-all-cars-btn").addEventListener("click", () => {
+        state.selectedCar = null;
+        renderStatsAndFleet();
+        renderMap(true);
+        renderRouteDetails();
+        announce("Hiển thị lộ trình tất cả 6 xe.");
+      });
+
+      document.getElementById("zoom-all-btn").addEventListener("click", () => {
+        map.fitBounds([[20.40, 105.70], [21.11, 106.40]], { padding: [24, 24] });
+      });
+      document.getElementById("zoom-tb-btn").addEventListener("click", () => {
+        map.setView([20.4463, 106.3366], 13);
+      });
+      document.getElementById("zoom-hn-btn").addEventListener("click", () => {
+        map.setView([21.022, 105.84], 12);
+      });
+
+      document.getElementById("run-routing-btn").addEventListener("click", runRouting);
+
+      // Init
+      indexPoints();
+      initGeoAndDepots();
+      syncDirectionDatalists();
+      runRouting();
+    })();
+  </script>
+</body>
+</html>
