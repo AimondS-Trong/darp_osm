@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Demo Điều phối 18 Xe · 3 Khu vực Hà Nội (×3 Xe / ×2.5 Khách)</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg-page: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border-light: #cbd5e1;
+      --border-subtle: #e2e8f0;
+      --accent: #059669;
+      --accent-soft: #ecfdf5;
+      --focus-ring: #1d4ed8;
+      --z1: #0284c7;
+      --z2: #7c3aed;
+      --z3: #ea580c;
+      --peak-bg: rgba(245, 158, 11, 0.14);
+      --peak-border: rgba(217, 119, 6, 0.45);
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06);
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-page);
+      color: var(--text-primary);
+      line-height: 1.45;
+      min-block-size: 100dvh;
+    }
+
+    .visually-hidden:where(:not(:focus-within, :active)) {
+      position: absolute !important;
+      clip-path: inset(50%) !important;
+      overflow: hidden !important;
+      inline-size: 1px !important;
+      block-size: 1px !important;
+      margin: -1px !important;
+      padding: 0 !important;
+      border: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    .skip-link:focus-visible {
+      position: fixed;
+      inset-block-start: 0.75rem;
+      inset-inline-start: 0.75rem;
+      z-index: 2000;
+      background: var(--text-primary);
+      color: #ffffff;
+      padding-block: 0.5rem;
+      padding-inline: 1rem;
+      border-radius: var(--radius-sm);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    :where(a:any-link, button, input, select, [tabindex]):focus-visible {
+      outline: 3px solid var(--focus-ring);
+      outline-offset: 2px;
+    }
+
+    button, input, select { font: inherit; color: inherit; }
+
+    /* 2-Column Workspace: Map + Timeline + KPIs (Left) | Side Menu (Right) */
+    .console-shell {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 430px;
+      gap: 1rem;
+      max-inline-size: 1720px;
+      margin-inline: auto;
+      padding: 0.9rem;
+      min-block-size: 100dvh;
+      align-items: start;
+    }
+
+    @media (width < 1080px) {
+      .console-shell { grid-template-columns: minmax(0, 1fr); }
+    }
+
+    .map-column {
+      display: grid;
+      gap: 0.85rem;
+      min-inline-size: 0;
+    }
+
+    .side-menu {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 1rem;
+      box-shadow: var(--shadow-sm);
+      display: grid;
+      gap: 0.85rem;
+      min-inline-size: 0;
+      position: sticky;
+      inset-block-start: 0.9rem;
+      max-block-size: calc(100dvh - 1.8rem);
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+    }
+
+    @media (width < 1080px) {
+      .side-menu { position: static; max-block-size: none; }
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 0.95rem;
+      box-shadow: var(--shadow-sm);
+      min-inline-size: 0;
+    }
+
+    .map-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.55rem;
+      margin-block-end: 0.6rem;
+    }
+
+    .map-header h1,
+    .map-header h2 {
+      margin: 0;
+      font-size: clamp(1.02rem, 1.5vw, 1.24rem);
+      line-height: 1.25;
+    }
+
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      padding-block: 0.22rem;
+      padding-inline: 0.6rem;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-light);
+      color: var(--text-secondary);
+      text-decoration: none;
+    }
+
+    .pill-active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .map-frame {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      background: #e2e8f0;
+    }
+
+    #dispatch-map {
+      inline-size: 100%;
+      block-size: clamp(410px, 55dvh, 570px);
+      z-index: 1;
+    }
+
+    .stop-pin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      inline-size: 23px;
+      block-size: 23px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.38);
+    }
+
+    .depot-pin {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: #0f172a;
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 800;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+      white-space: nowrap;
+    }
+
+    .map-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.95rem;
+      margin-block-start: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+    }
+
+    .dot {
+      inline-size: 9px;
+      block-size: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      flex: none;
+    }
+
+    .zone-swatch {
+      inline-size: 13px;
+      block-size: 13px;
+      border-radius: 3px;
+      border: 2px solid transparent;
+      display: inline-block;
+      flex: none;
+    }
+
+    /* Timeline (Gantt 18 xe chia 3 vùng) */
+    .gantt-card { display: grid; gap: 0.55rem; }
+
+    .gantt-scroller {
+      overflow-x: auto;
+      scrollbar-gutter: stable;
+      padding-block-end: 0.2rem;
+    }
+
+    .gantt-inner {
+      min-inline-size: 860px;
+      display: grid;
+      gap: 0.3rem;
+    }
+
+    .gantt-axis {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      align-items: end;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: var(--font-mono);
+    }
+
+    .gantt-axis-track {
+      position: relative;
+      block-size: 20px;
+      border-block-end: 1px solid var(--border-light);
+    }
+
+    .gantt-tick {
+      position: absolute;
+      inset-block-end: 3px;
+      transform: translateX(-50%);
+    }
+
+    .gantt-zone-head {
+      font-size: 0.75rem;
+      font-weight: 800;
+      padding: 0.24rem 0.5rem;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      border-inline-start: 4px solid var(--zone-color, #64748b);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-block-start: 0.22rem;
+    }
+
+    .gantt-rows { display: grid; gap: 0.24rem; }
+
+    .gantt-row {
+      display: grid;
+      grid-template-columns: 96px 1fr;
+      align-items: center;
+      gap: 0.4rem;
+    }
+
+    .gantt-row.dimmed { opacity: 0.32; }
+
+    .gantt-car-label {
+      font-size: 0.76rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      font-family: var(--font-mono);
+    }
+
+    .gantt-track {
+      position: relative;
+      block-size: 26px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+    }
+
+    .gantt-gridline {
+      position: absolute;
+      inset-block: 0;
+      inline-size: 1px;
+      background: rgba(203, 213, 225, 0.55);
+      pointer-events: none;
+    }
+
+    .peak-band {
+      position: absolute;
+      inset-block: 0;
+      background: var(--peak-bg);
+      border-inline: 1px dashed var(--peak-border);
+      pointer-events: none;
+    }
+
+    .gantt-bar {
+      position: absolute;
+      inset-block: 2px;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      border-radius: 4px;
+      padding-inline: 3px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.66rem;
+      font-weight: 700;
+      color: #ffffff;
+      cursor: pointer;
+      overflow: hidden;
+      white-space: nowrap;
+      min-inline-size: 18px;
+    }
+
+    .gantt-bar.dir-tb { background: #0284c7; }
+    .gantt-bar.dir-hn { background: #7c3aed; }
+    .gantt-bar.empty-repos { background: #64748b; }
+    .gantt-bar[aria-pressed="true"] {
+      outline: 2.5px solid #0f172a;
+      outline-offset: 1px;
+      z-index: 4;
+    }
+
+    .gantt-delay {
+      position: absolute;
+      inset-block: 5px;
+      background: repeating-linear-gradient(-45deg, #f59e0b, #f59e0b 4px, #fef3c7 4px, #fef3c7 8px);
+      border: 1px solid #d97706;
+      border-radius: 3px 0 0 3px;
+      pointer-events: none;
+    }
+
+    .gantt-prep {
+      position: absolute;
+      inset-block: 6px;
+      background: #cbd5e1;
+      border-radius: 0 3px 3px 0;
+      pointer-events: none;
+    }
+
+    /* Daily KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 0.55rem;
+      margin-block-end: 0.75rem;
+    }
+
+    .kpi-tile {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.55rem 0.68rem;
+      display: grid;
+      gap: 0.14rem;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+    }
+
+    .kpi-val {
+      font-size: 1.04rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-primary);
+    }
+
+    .kpi-sub {
+      font-size: 0.7rem;
+      color: var(--text-muted);
+    }
+
+    /* Route Details Panel */
+    .route-details-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      gap: 0.72rem;
+    }
+
+    .route-card {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.72rem;
+      background: var(--bg-subtle);
+      display: grid;
+      gap: 0.42rem;
+    }
+
+    .route-card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 700;
+      font-size: 0.84rem;
+    }
+
+    .route-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.3rem 0.72rem;
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+    }
+
+    .seq-code {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      padding: 0.28rem 0.46rem;
+      border-radius: var(--radius-sm);
+      overflow-x: auto;
+      white-space: nowrap;
+    }
+
+    .stop-mini-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.22rem;
+      max-block-size: 170px;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+    }
+
+    .stop-mini-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.74rem;
+      padding: 0.22rem 0.42rem;
+      border-radius: 4px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Side Menu */
+    .side-section {
+      display: grid;
+      gap: 0.5rem;
+      padding-block-end: 0.75rem;
+      border-block-end: 1px solid var(--border-subtle);
+    }
+
+    .side-section:last-child {
+      padding-block-end: 0;
+      border-block-end: 0;
+    }
+
+    .section-title {
+      margin: 0;
+      font-size: 0.91rem;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.42rem;
+    }
+
+    .stat-box {
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.4rem 0.48rem;
+      display: grid;
+      gap: 0.08rem;
+    }
+
+    .stat-label { font-size: 0.7rem; font-weight: 600; color: var(--text-secondary); }
+    .stat-val { font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+    fieldset {
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      padding: 0.38rem 0.52rem 0.46rem;
+      margin: 0;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.42rem;
+      align-items: center;
+    }
+
+    legend {
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      padding-inline: 0.25rem;
+    }
+
+    .scenario-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.42rem;
+      inline-size: 100%;
+    }
+
+    .policy-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.42rem;
+      inline-size: 100%;
+    }
+
+    .scenario-box {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-block-size: 36px;
+      padding-inline: 0.45rem;
+      gap: 0.32rem;
+      border: 1.5px solid var(--border-light);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .scenario-box:hover { background: #f1f5f9; }
+
+    .scenario-box:has(input:checked) {
+      border-color: var(--text-primary);
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--text-primary);
+    }
+
+    .scenario-box input[type="radio"] {
+      accent-color: var(--accent);
+      inline-size: 14px;
+      block-size: 14px;
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .scenario-box label {
+      cursor: pointer;
+      padding-block: 0.35rem;
+      flex: 1 1 auto;
+    }
+
+    .field { display: flex; flex-direction: column; gap: 0.2rem; }
+    .field label { font-size: 0.78rem; font-weight: 700; color: var(--text-secondary); }
+
+    .field select,
+    .inline-select {
+      inline-size: 100%;
+      min-block-size: 35px;
+      padding-block: 0.28rem;
+      padding-inline: 0.5rem;
+      border: 1px solid #64748b;
+      border-radius: var(--radius-sm);
+      background: var(--bg-surface);
+      font-size: 0.83rem;
+    }
+
+    .inline-select {
+      inline-size: auto;
+      min-block-size: 29px;
+      padding-block: 0.12rem;
+      padding-inline: 0.42rem;
+      font-size: 0.79rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.32rem;
+      min-block-size: 34px;
+      min-inline-size: 34px;
+      padding-block: 0.28rem;
+      padding-inline: 0.65rem;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-light);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      font-size: 0.79rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn:hover { background: #e2e8f0; }
+
+    .btn[aria-pressed="true"] {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: #ffffff;
+    }
+
+    .btn-sm {
+      min-block-size: 27px;
+      min-inline-size: 27px;
+      padding-block: 0.12rem;
+      padding-inline: 0.48rem;
+      font-size: 0.73rem;
+    }
+
+    .btn-route {
+      inline-size: 100%;
+      min-block-size: 40px;
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+      font-size: 0.88rem;
+    }
+
+    .btn-route:hover { background: #1e293b; }
+    .btn-route[aria-busy="true"] { opacity: 0.75; cursor: progress; }
+
+    .fleet-zones { display: grid; gap: 0.55rem; }
+
+    .fleet-zone-group {
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 0.48rem;
+      background: #f8fafc;
+      display: grid;
+      gap: 0.4rem;
+    }
+
+    .fleet-zone-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.76rem;
+      font-weight: 800;
+      color: var(--text-primary);
+    }
+
+    .fleet-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.36rem;
+    }
+
+    .car-card {
+      border: 1.5px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 0.38rem 0.46rem;
+      background: var(--bg-surface);
+      display: grid;
+      gap: 0.18rem;
+      text-align: start;
+      cursor: pointer;
+    }
+
+    .car-card:hover { border-color: var(--border-light); background: #f1f5f9; }
+
+    .car-card[aria-pressed="true"] {
+      border-color: var(--text-primary);
+      background: var(--accent-soft);
+      box-shadow: inset 0 0 0 1px var(--text-primary);
+    }
+
+    .car-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.2rem;
+      font-size: 0.76rem;
+      font-weight: 800;
+      font-family: var(--font-mono);
+    }
+
+    .seat-bar { display: inline-flex; gap: 2px; align-items: center; }
+
+    .seat-slot {
+      inline-size: 10px;
+      block-size: 6px;
+      border-radius: 2px;
+      background: #cbd5e1;
+    }
+
+    .seat-slot.used { background: var(--car-color, var(--accent)); }
+
+    .car-meta {
+      font-size: 0.69rem;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      gap: 0.25rem;
+    }
+
+    .order-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.3rem;
+      max-block-size: 230px;
+      overflow-y: auto;
+      scrollbar-gutter: stable;
+      overscroll-behavior: contain;
+    }
+
+    .order-item {
+      display: grid;
+      gap: 0.2rem;
+      padding: 0.34rem 0.48rem;
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      font-size: 0.73rem;
+    }
+
+    .order-title {
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.28rem;
+      align-items: center;
+    }
+
+    .order-sub {
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-chip {
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 0.06rem 0.36rem;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: #334155;
+    }
+
+    .status-chip.routed { background: #dcfce7; color: #166534; }
+    .status-chip.spill { background: #fef3c7; color: #92400e; }
+    .status-chip.rejected { background: #fee2e2; color: #991b1b; }
+
+    .zone-chip {
+      font-size: 0.66rem;
+      font-weight: 800;
+      padding: 0.05rem 0.32rem;
+      border-radius: 4px;
+      color: #ffffff;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Chuyển đến bản đồ điều phối 18 xe</a>
+  <div id="live-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+
+  <div class="console-shell">
+    <main id="main-content" class="map-column" tabindex="-1">
+      <section class="card" aria-labelledby="map-heading">
+        <div class="map-header">
+          <h1 id="map-heading">Demo ×3 Xe (18 xe) · ×2.5 Khách · 3 Khu vực Hà Nội</h1>
+          <div class="filter-bar">
+            <a href="./dispatch.html" class="pill" title="Quay lại bản mô hình 6 xe gốc">← Bản 6 xe (1×)</a>
+            <button type="button" class="btn btn-sm" id="zoom-all-btn">Toàn tuyến</button>
+            <button type="button" class="btn btn-sm" id="zoom-tb-btn">Thái Bình</button>
+            <button type="button" class="btn btn-sm" id="zoom-hn-btn">Hà Nội</button>
+          </div>
+        </div>
+
+        <div class="filter-bar" style="margin-block-end:0.6rem">
+          <span style="font-size:0.76rem;font-weight:700;color:var(--text-secondary)">Lọc vùng HN:</span>
+          <button type="button" class="btn btn-sm zone-filter-btn" data-zone="ALL" aria-pressed="true">Tất cả 3 vùng</button>
+          <button type="button" class="btn btn-sm zone-filter-btn" data-zone="Z1" aria-pressed="false">Vùng 1 · Đông</button>
+          <button type="button" class="btn btn-sm zone-filter-btn" data-zone="Z2" aria-pressed="false">Vùng 2 · Tây Bắc</button>
+          <button type="button" class="btn btn-sm zone-filter-btn" data-zone="Z3" aria-pressed="false">Vùng 3 · Tây Nam</button>
+          <span class="pill pill-active" id="map-filter-badge">Khung 07:00</span>
+          <button type="button" class="btn btn-sm" id="show-all-cars-btn" hidden>Hiện tất cả</button>
+        </div>
+
+        <div class="map-frame">
+          <div id="dispatch-map" role="region" aria-label="Bản đồ 18 xe chia 3 vùng Hà Nội"></div>
+        </div>
+
+        <div class="map-legend">
+          <span class="legend-item"><span class="zone-swatch" style="background:rgba(14,165,233,0.42);border-color:#0369a1"></span> Vùng 1 · Đông: Long Biên, Hoàng Mai, HBT, Hoàn Kiếm</span>
+          <span class="legend-item"><span class="zone-swatch" style="background:rgba(168,85,247,0.42);border-color:#6d28d9"></span> Vùng 2 · Tây Bắc: Bắc Từ Liêm, Tây Hồ, Cầu Giấy, Ba Đình</span>
+          <span class="legend-item"><span class="zone-swatch" style="background:rgba(249,115,22,0.42);border-color:#c2410c"></span> Vùng 3 · Tây Nam: Hà Đông, Nam Từ Liêm, Thanh Xuân, Đống Đa</span>
+        </div>
+      </section>
+
+      <section class="card gantt-card" aria-labelledby="timeline-heading">
+        <div class="map-header" style="margin-block-end:0">
+          <h2 id="timeline-heading">Timeline 18 Xe (3 vùng × 6 xe · 16 giờ tròn 04:00 – 19:00)</h2>
+          <div class="filter-bar">
+            <label for="filter-hour-select" style="font-size:0.79rem;font-weight:700;color:var(--text-secondary)">Khung giờ</label>
+            <select id="filter-hour-select" class="inline-select">
+              <option value="ALL">Tất cả khung giờ</option>
+            </select>
+          </div>
+        </div>
+        <div class="gantt-scroller">
+          <div class="gantt-inner" id="gantt-container"></div>
+        </div>
+        <div class="map-legend" style="margin-block-start:0">
+          <span class="legend-item"><span class="dot" style="background:#0284c7"></span> Chiều TB → HN</span>
+          <span class="legend-item"><span class="dot" style="background:#7c3aed"></span> Chiều HN → TB</span>
+          <span class="legend-item"><span class="dot" style="background:#64748b"></span> Điều rỗng 0 khách</span>
+          <span class="legend-item"><span class="dot" style="background:#f59e0b"></span> Trễ dây chuyền</span>
+          <span class="legend-item"><span class="dot" style="background:#cbd5e1"></span> Nghỉ 20p</span>
+          <span class="legend-item"><span class="dot" style="background:rgba(245,158,11,0.55)"></span> Cao điểm HN</span>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="route-detail-heading">
+        <div class="map-header" style="margin-block-end:0.6rem">
+          <h2 id="route-detail-heading">KPI Cả ngày &amp; Chi tiết Lộ trình</h2>
+          <span class="pill" id="algo-status-pill">Kịch bản: S2</span>
+        </div>
+        <div class="kpi-grid" id="daily-kpi-strip"></div>
+        <div class="route-details-grid" id="route-details-grid"></div>
+      </section>
+    </main>
+
+    <aside class="side-menu" aria-label="Bảng điều khiển 18 xe và 3 khu vực">
+      <section class="side-section" aria-labelledby="preset-heading">
+        <h2 id="preset-heading" class="section-title">Kịch bản dữ liệu giả định</h2>
+        <div class="field">
+          <label for="preset-day-select">Tập dữ liệu ngày</label>
+          <select id="preset-day-select">
+            <option value="MEDIUM_X25" selected>MEDIUM ×2.5 khách (359 đơn / 447 ghế · 18 xe)</option>
+            <option value="LOW_X25">LOW ×2.5 khách (251 đơn / 328 ghế · 18 xe)</option>
+            <option value="HIGH_X25">HIGH ×2.5 khách (442 đơn / 567 ghế · 18 xe)</option>
+            <option value="MEDIUM_1X">MEDIUM 1× gốc (158 đơn / 196 ghế · so sánh)</option>
+          </select>
+        </div>
+      </section>
+
+      <section class="side-section" aria-labelledby="routing-heading">
+        <h2 id="routing-heading" class="section-title">Phân vùng &amp; Routing</h2>
+        <fieldset>
+          <legend>Quy tắc nhận khách</legend>
+          <div class="policy-grid">
+            <span class="scenario-box"><input type="radio" id="zone-overflow" name="zonePolicy" value="overflow" checked autocomplete="off"><label for="zone-overflow">Tràn vùng (≤160p)</label></span>
+            <span class="scenario-box"><input type="radio" id="zone-strict" name="zonePolicy" value="strict" autocomplete="off"><label for="zone-strict">Vùng cứng</label></span>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Kịch bản</legend>
+          <div class="scenario-grid">
+            <span class="scenario-box"><input type="radio" id="algo-s0" name="algo" value="S0"><label for="algo-s0">S0</label></span>
+            <span class="scenario-box"><input type="radio" id="algo-s1" name="algo" value="S1"><label for="algo-s1">S1</label></span>
+            <span class="scenario-box"><input type="radio" id="algo-s2" name="algo" value="S2" checked><label for="algo-s2">S2</label></span>
+          </div>
+        </fieldset>
+        <button type="button" class="btn btn-route" id="run-routing-btn">Thực hiện Routing</button>
+      </section>
+
+      <section class="side-section" aria-labelledby="stats-heading">
+        <h2 id="stats-heading" class="section-title">Thông số khách hàng</h2>
+        <div class="stats-strip">
+          <div class="stat-box">
+            <span class="stat-label">Đơn / Ghế</span>
+            <span class="stat-val" id="stat-orders">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Đã xếp / Từ chối</span>
+            <span class="stat-val" id="stat-assigned">0 / 0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">Lượt / Chi phí</span>
+            <span class="stat-val" id="stat-cost">0 / 0M</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="side-section" aria-labelledby="fleet-heading">
+        <h2 id="fleet-heading" class="section-title">
+          <span>Tình trạng ghế 18 xe</span>
+          <span style="font-size:0.72rem;font-weight:600;color:var(--text-secondary)">Bấm xe để lọc</span>
+        </h2>
+        <div class="fleet-zones" id="fleet-cards"></div>
+      </section>
+
+      <section class="side-section" aria-labelledby="orders-heading">
+        <h2 id="orders-heading" class="section-title">
+          <span>Danh sách đơn khách</span>
+          <span id="orders-count-badge" style="font-size:0.72rem;font-weight:600;color:var(--text-secondary)">0 đơn</span>
+        </h2>
+        <ul class="order-list" id="order-list" aria-label="Danh sách đơn khách theo bộ lọc"></ul>
+      </section>
+    </aside>
+  </div>
+
+  <script id="scale-data" type="application/json">{"depots":{"TB":{"point_id":"DEPOT_TB","city":"TB","area":"Bãi xe TP Thái Bình","street":"TP Thái Bình","lat":20.4463,"lon":106.3366}},"hubs":{"Z1":{"point_id":"Z1_HUB","city":"HN","zone":"Z1","area":"Điểm tập kết Vùng 1 HN","street":"Long Biên, Hoàng Mai, Hai Bà Trưng, Hoàn Kiếm","lat":21.025114,"lon":105.88045},"Z2":{"point_id":"Z2_HUB","city":"HN","zone":"Z2","area":"Điểm tập kết Vùng 2 HN","street":"Bắc Từ Liêm, Tây Hồ, Cầu Giấy, Ba Đình","lat":21.060282,"lon":105.784286},"Z3":{"point_id":"Z3_HUB","city":"HN","zone":"Z3","area":"Điểm tập kết Vùng 3 HN","street":"Hà Đông, Nam Từ Liêm, Thanh Xuân, Đống Đa","lat":20.985233,"lon":105.770737}},"zones":{"Z1":{"id":"Z1","short":"Vùng 1","name":"Vùng 1 · Đông & Cửa ngõ","desc":"Long Biên, Hoàng Mai, Hai Bà Trưng, Hoàn Kiếm","color":"#0284c7"},"Z2":{"id":"Z2","short":"Vùng 2","name":"Vùng 2 · Bắc & Tây Bắc","desc":"Bắc Từ Liêm, Tây Hồ, Cầu Giấy, Ba Đình","color":"#7c3aed"},"Z3":{"id":"Z3","short":"Vùng 3","name":"Vùng 3 · Tây & Tây Nam","desc":"Hà Đông, Nam Từ Liêm, Thanh Xuân, Đống Đa","color":"#ea580c"}},"geo":{"TB":[{"name":"TP Thai Binh cu","rings":[[[106.2961,20.4446],[106.3017,20.4554],[106.3149,20.4725],[106.3217,20.4796],[106.3294,20.4827],[106.3334,20.4825],[106.3398,20.5015],[106.3439,20.496],[106.3467,20.4965],[106.3499,20.4959],[106.3518,20.4975],[106.3557,20.4981],[106.3596,20.5009],[106.3602,20.5044],[106.3644,20.5061],[106.3686,20.5013],[106.3739,20.5025],[106.3765,20.4986],[106.3767,20.4947],[106.3771,20.4913],[106.381,20.4892],[106.3871,20.4863],[106.3857,20.4787],[106.3841,20.471],[106.3841,20.47],[106.3845,20.4668],[106.3836,20.4641],[106.3853,20.4633],[106.3837,20.4613],[106.3855,20.4601],[106.3839,20.4584],[106.386,20.4559],[106.3847,20.4534],[106.3815,20.4543],[106.3786,20.4526],[106.3916,20.4461],[106.3928,20.4435],[106.3926,20.439],[106.3936,20.4359],[106.3957,20.4313],[106.3841,20.429],[106.3695,20.4284],[106.3637,20.4289],[106.3553,20.4243],[106.3471,20.4169],[106.3367,20.4069],[106.336,20.4033],[106.3316,20.4004],[106.3222,20.4014],[106.3194,20.402],[106.3165,20.4043],[106.3151,20.4065],[106.3191,20.4111],[106.3182,20.4149],[106.3172,20.4166],[106.3178,20.4185],[106.3178,20.4202],[106.3164,20.4242],[106.3154,20.4244],[106.3149,20.4265],[106.3128,20.4299],[106.3124,20.433],[106.3111,20.4353],[106.3004,20.4376],[106.3003,20.4401],[106.2961,20.4446]]]}],"HN":[{"name":"Quận Hoàn Kiếm","zone":"Z1","rings":[[[105.8409,21.0211],[105.841,21.0233],[105.841,21.0259],[105.841,21.0272],[105.8416,21.0276],[105.8416,21.0289],[105.8441,21.0301],[105.8438,21.0317],[105.8438,21.0327],[105.844,21.033],[105.8441,21.0351],[105.8444,21.0365],[105.8446,21.0378],[105.8452,21.0393],[105.8455,21.0395],[105.8459,21.0399],[105.8464,21.0398],[105.8469,21.0398],[105.8473,21.0399],[105.8478,21.0401],[105.8491,21.0404],[105.8496,21.0406],[105.8499,21.0407],[105.8512,21.0404],[105.8628,21.0339],[105.8664,21.0236],[105.8621,21.0185],[105.8608,21.0184],[105.8567,21.0188],[105.8558,21.0189],[105.8551,21.0184],[105.8534,21.0183],[105.8524,21.0187],[105.8509,21.0184],[105.8503,21.0192],[105.8501,21.019],[105.8488,21.0188],[105.8472,21.0195],[105.8466,21.0197],[105.845,21.02],[105.8428,21.0207],[105.8411,21.0213],[105.8409,21.0211]]]},{"name":"Quận Ba Đình","zone":"Z2","rings":[[[105.8014,21.0302],[105.8056,21.0356],[105.8063,21.0396],[105.8061,21.0459],[105.8076,21.0474],[105.8091,21.047],[105.8106,21.0463],[105.8125,21.0448],[105.8129,21.0444],[105.8144,21.0431],[105.8209,21.0419],[105.8285,21.0395],[105.8314,21.0417],[105.8351,21.0418],[105.8359,21.043],[105.837,21.0469],[105.8405,21.0503],[105.8448,21.0499],[105.8504,21.049],[105.8499,21.0407],[105.8479,21.0401],[105.8468,21.0398],[105.8456,21.0399],[105.8446,21.0377],[105.8442,21.0337],[105.8442,21.0316],[105.8412,21.0288],[105.8406,21.0287],[105.8391,21.0296],[105.8378,21.0295],[105.837,21.0302],[105.8336,21.0306],[105.8316,21.0314],[105.83,21.0321],[105.828,21.0306],[105.8203,21.024],[105.8201,21.0216],[105.8191,21.0194],[105.818,21.018],[105.8133,21.0174],[105.812,21.0216],[105.8096,21.0253],[105.8059,21.0277],[105.8014,21.0302]]]},{"name":"Quận Đống Đa","zone":"Z3","rings":[[[105.7976,21.0247],[105.7995,21.0281],[105.8052,21.0281],[105.8077,21.0259],[105.8101,21.026],[105.812,21.0221],[105.8113,21.0201],[105.8166,21.0169],[105.818,21.018],[105.8193,21.019],[105.8193,21.0201],[105.8203,21.022],[105.8198,21.0234],[105.8272,21.0295],[105.8283,21.0309],[105.8299,21.0318],[105.8318,21.0306],[105.833,21.0313],[105.8336,21.0306],[105.8358,21.0305],[105.8373,21.0297],[105.8379,21.0296],[105.8384,21.0297],[105.8398,21.0284],[105.8408,21.0285],[105.8412,21.0286],[105.8411,21.0274],[105.8412,21.0248],[105.8409,21.0192],[105.8414,21.0188],[105.8413,21.0162],[105.8414,21.0049],[105.8413,21.0012],[105.8416,20.9977],[105.8377,20.9987],[105.833,20.9996],[105.8274,21.0013],[105.822,21.0026],[105.8166,21.0052],[105.814,21.0085],[105.8085,21.0121],[105.8041,21.0158],[105.801,21.0208],[105.798,21.0238],[105.7976,21.0247]]]},{"name":"Quận Hai Bà Trưng","zone":"Z1","rings":[[[105.8409,21.0192],[105.8428,21.0207],[105.8456,21.0199],[105.8473,21.0197],[105.8493,21.0187],[105.8503,21.0191],[105.8516,21.0183],[105.8529,21.0184],[105.8556,21.0185],[105.8564,21.019],[105.8609,21.0184],[105.8707,21.0147],[105.8787,21.0064],[105.88,21.0007],[105.8754,21.0022],[105.8772,21.0006],[105.878,20.9973],[105.874,20.9943],[105.871,20.9931],[105.8636,20.9957],[105.8626,20.9929],[105.8615,20.9949],[105.8609,20.9954],[105.8581,20.9941],[105.856,20.9942],[105.855,20.994],[105.8542,20.9941],[105.852,20.9941],[105.8513,20.9937],[105.8507,20.9926],[105.8516,20.9909],[105.8503,20.9902],[105.849,20.9901],[105.8484,20.9907],[105.8469,20.9911],[105.8457,20.9925],[105.8434,20.9934],[105.8412,20.993],[105.8427,20.9973],[105.8413,21.0012],[105.8414,21.0046],[105.8413,21.0153],[105.8412,21.0169],[105.8412,21.0191],[105.8409,21.0192]]]},{"name":"Quận Tây Hồ","zone":"Z2","rings":[[[105.7918,21.0902],[105.8158,21.0955],[105.8379,21.0837],[105.8469,21.0555],[105.8451,21.0503],[105.8432,21.0492],[105.8405,21.0503],[105.839,21.0495],[105.8367,21.0459],[105.8361,21.0435],[105.8361,21.0426],[105.8351,21.0418],[105.8337,21.0419],[105.8308,21.0416],[105.8287,21.0396],[105.8271,21.0398],[105.8209,21.0419],[105.8171,21.0423],[105.8141,21.0433],[105.8132,21.0441],[105.8127,21.0446],[105.8125,21.0448],[105.8118,21.0455],[105.8104,21.0464],[105.8094,21.0469],[105.8085,21.0473],[105.8076,21.0474],[105.8061,21.0476],[105.8083,21.0514],[105.8081,21.0567],[105.8069,21.0559],[105.8062,21.0543],[105.8035,21.0516],[105.799,21.0483],[105.7963,21.049],[105.8007,21.0519],[105.805,21.0659],[105.8044,21.0693],[105.8034,21.0715],[105.8008,21.0758],[105.7994,21.0798],[105.7928,21.0842],[105.7918,21.0902]]]},{"name":"Quận Cầu Giấy","zone":"Z2","rings":[[[105.7672,21.038],[105.7815,21.0489],[105.7851,21.0441],[105.7859,21.0445],[105.7864,21.0461],[105.7885,21.0476],[105.7877,21.0486],[105.787,21.0512],[105.7908,21.0489],[105.7907,21.0482],[105.7907,21.0477],[105.7946,21.0488],[105.7963,21.0493],[105.799,21.0483],[105.8045,21.0519],[105.8062,21.0556],[105.8077,21.0557],[105.8089,21.0543],[105.806,21.0476],[105.806,21.0431],[105.8065,21.0389],[105.8062,21.0366],[105.8037,21.033],[105.7996,21.0283],[105.7976,21.0249],[105.7982,21.0236],[105.8012,21.0204],[105.8042,21.0157],[105.809,21.0118],[105.8121,21.0072],[105.8086,21.0081],[105.8034,21.0074],[105.7947,21.0023],[105.7912,21.0043],[105.7863,21.0151],[105.7838,21.0197],[105.7813,21.0313],[105.7763,21.0317],[105.7736,21.0329],[105.7705,21.0354],[105.7672,21.038]]]},{"name":"Quận Thanh Xuân","zone":"Z3","rings":[[[105.7922,20.9994],[105.7947,21.0023],[105.803,21.0071],[105.8074,21.0072],[105.8104,21.007],[105.8135,21.0089],[105.8151,21.0075],[105.8181,21.0016],[105.8239,21.0021],[105.8278,21.0012],[105.833,20.9996],[105.8369,20.9989],[105.8404,20.998],[105.8428,20.9964],[105.8412,20.9919],[105.8385,20.9844],[105.8353,20.9866],[105.8335,20.9894],[105.8324,20.9903],[105.8307,20.9925],[105.8281,20.993],[105.8274,20.992],[105.8244,20.9892],[105.8217,20.9861],[105.8193,20.9845],[105.819,20.9829],[105.8167,20.9821],[105.8144,20.9821],[105.8096,20.9829],[105.805,20.9857],[105.8033,20.9865],[105.8004,20.986],[105.8006,20.9834],[105.7988,20.9842],[105.7965,20.9844],[105.7949,20.9849],[105.7989,20.9889],[105.7961,20.9933],[105.7959,20.9987],[105.7922,20.9994]]]},{"name":"Quận Hoàng Mai","zone":"Z1","rings":[[[105.8074,20.9739],[105.8108,20.9813],[105.8156,20.9833],[105.819,20.9829],[105.8195,20.9849],[105.8242,20.9881],[105.8274,20.992],[105.8294,20.993],[105.8319,20.9903],[105.8335,20.9894],[105.8357,20.9855],[105.84,20.985],[105.8443,20.994],[105.846,20.9918],[105.8483,20.9909],[105.8492,20.9903],[105.8511,20.9904],[105.8505,20.9926],[105.8515,20.9938],[105.8535,20.9938],[105.8549,20.994],[105.8567,20.9936],[105.8591,20.9949],[105.8614,20.9948],[105.8625,20.994],[105.8659,20.9931],[105.8738,20.993],[105.878,20.9989],[105.8753,21.0011],[105.8797,21.0007],[105.8895,21.0007],[105.9088,20.982],[105.886,20.9454],[105.8585,20.9573],[105.8451,20.9514],[105.8364,20.958],[105.8338,20.9552],[105.8289,20.9541],[105.8175,20.9597],[105.8185,20.9624],[105.825,20.9707],[105.8152,20.9706],[105.8074,20.9739]]]},{"name":"Quận Long Biên","zone":"Z1","rings":[[[105.8411,21.0808],[105.8527,21.0748],[105.862,21.0677],[105.8723,21.0686],[105.8812,21.0734],[105.888,21.0774],[105.8975,21.0799],[105.903,21.0784],[105.9119,21.0772],[105.925,21.0716],[105.9352,21.0484],[105.9348,21.0357],[105.9343,21.0341],[105.9341,21.0347],[105.9316,21.0308],[105.9277,21.0271],[105.9295,21.0261],[105.9344,21.0226],[105.9341,21.0207],[105.926,21.0198],[105.9242,21.0151],[105.9198,21.012],[105.9191,21.0035],[105.912,21.0051],[105.9084,21.0045],[105.9033,21.0026],[105.9021,20.9967],[105.8895,21.0007],[105.8814,21.0042],[105.8732,21.0116],[105.868,21.018],[105.8664,21.0236],[105.8628,21.0339],[105.854,21.0446],[105.8501,21.0495],[105.8478,21.0541],[105.8451,21.0583],[105.8411,21.0808]]]},{"name":"Quận Nam Từ Liêm","zone":"Z3","rings":[[[105.7266,21.0528],[105.7389,21.0449],[105.7644,21.0406],[105.7714,21.0351],[105.7755,21.0327],[105.7818,21.0313],[105.7851,21.017],[105.7912,21.0043],[105.7925,20.9997],[105.7954,20.9956],[105.7987,20.9883],[105.7875,20.9855],[105.7879,20.9863],[105.7851,20.9886],[105.7827,20.9875],[105.7803,20.9872],[105.7749,20.9859],[105.7696,20.9845],[105.7659,20.9845],[105.7604,20.9805],[105.7531,20.9907],[105.7402,20.9954],[105.7337,21.0043],[105.7322,21.0119],[105.7339,21.0215],[105.7357,21.0217],[105.737,21.0233],[105.7382,21.0223],[105.7375,21.0261],[105.7384,21.028],[105.7371,21.031],[105.7387,21.0353],[105.7375,21.0366],[105.7342,21.0378],[105.734,21.0398],[105.734,21.0405],[105.7332,21.0424],[105.7334,21.0434],[105.7324,21.044],[105.7326,21.0454],[105.7306,21.0468],[105.7295,21.0481],[105.7266,21.0528]]]},{"name":"Quận Bắc Từ Liêm","zone":"Z2","rings":[[[105.7172,21.0712],[105.7187,21.0745],[105.7201,21.0724],[105.7208,21.0731],[105.7214,21.0739],[105.7241,21.0751],[105.7241,21.0766],[105.7246,21.0777],[105.7253,21.0785],[105.7262,21.08],[105.7268,21.0809],[105.7278,21.0815],[105.728,21.0837],[105.7266,21.0854],[105.7268,21.0872],[105.7263,21.0884],[105.7263,21.0933],[105.7248,21.097],[105.7292,21.0996],[105.7311,21.1006],[105.7335,21.1022],[105.7499,21.0985],[105.7865,21.0977],[105.7927,21.0854],[105.7994,21.0798],[105.8005,21.075],[105.804,21.0711],[105.8041,21.0679],[105.7976,21.0568],[105.7948,21.049],[105.7907,21.0462],[105.7906,21.0483],[105.7915,21.0491],[105.7885,21.0513],[105.7876,21.0486],[105.7885,21.0476],[105.7864,21.0462],[105.7863,21.0445],[105.7853,21.0443],[105.7811,21.0441],[105.7677,21.0396],[105.7578,21.0389],[105.7363,21.0462],[105.7288,21.057],[105.7207,21.0686],[105.7172,21.0712]]]},{"name":"Quận Hà Đông","zone":"Z3","rings":[[[105.7053,20.9327],[105.7128,20.9352],[105.727,20.9297],[105.7227,20.938],[105.712,20.9377],[105.7251,20.951],[105.7409,20.9631],[105.7417,20.968],[105.7408,20.9689],[105.7399,20.9695],[105.7393,20.9705],[105.7411,20.9738],[105.7411,20.9833],[105.7305,20.9918],[105.7302,20.9937],[105.7389,20.9948],[105.7542,20.9902],[105.7639,20.98],[105.7678,20.9836],[105.7734,20.9849],[105.7799,20.9869],[105.7833,20.9872],[105.786,20.9884],[105.7843,20.9868],[105.7931,20.9845],[105.7966,20.9844],[105.7996,20.9758],[105.7937,20.9712],[105.7933,20.9678],[105.803,20.9583],[105.7967,20.9555],[105.7885,20.9421],[105.7837,20.9285],[105.7705,20.9226],[105.7567,20.9318],[105.7508,20.9262],[105.742,20.9154],[105.7365,20.9121],[105.7268,20.9156],[105.7256,20.9251],[105.7194,20.9277],[105.7087,20.9277],[105.7057,20.9309],[105.7053,20.9327]]]}]},"pool":{"TB":[{"point_id":"TB_001","city":"TB","area":"TP Thái Bình","street":"","lat":20.467689,"lon":106.314553},{"point_id":"TB_002","city":"TB","area":"TP Thái Bình","street":"","lat":20.439457,"lon":106.34319},{"point_id":"TB_003","city":"TB","area":"TP Thái Bình","street":"Đường Vũ Chính","lat":20.431921,"lon":106.361567},{"point_id":"TB_004","city":"TB","area":"TP Thái Bình","street":"","lat":20.47989,"lon":106.360338},{"point_id":"TB_005","city":"TB","area":"TP Thái Bình","street":"","lat":20.487614,"lon":106.347912},{"point_id":"TB_006","city":"TB","area":"TP Thái Bình","street":"","lat":20.436448,"lon":106.341166},{"point_id":"TB_007","city":"TB","area":"TP Thái Bình","street":"","lat":20.424236,"lon":106.324007},{"point_id":"TB_008","city":"TB","area":"TP Thái Bình","street":"","lat":20.445845,"lon":106.349035},{"point_id":"TB_009","city":"TB","area":"TP Thái Bình","street":"","lat":20.438872,"lon":106.341173},{"point_id":"TB_010","city":"TB","area":"TP Thái Bình","street":"","lat":20.462964,"lon":106.315429},{"point_id":"TB_011","city":"TB","area":"TP Thái Bình","street":"","lat":20.432388,"lon":106.33961},{"point_id":"TB_012","city":"TB","area":"TP Thái Bình","street":"","lat":20.464258,"lon":106.376166},{"point_id":"TB_013","city":"TB","area":"TP Thái Bình","street":"","lat":20.445996,"lon":106.35273},{"point_id":"TB_014","city":"TB","area":"TP Thái Bình","street":"","lat":20.433999,"lon":106.386671},{"point_id":"TB_015","city":"TB","area":"TP Thái Bình","street":"","lat":20.433488,"lon":106.365945},{"point_id":"TB_016","city":"TB","area":"TP Thái Bình","street":"Quốc lộ 10","lat":20.473879,"lon":106.322726},{"point_id":"TB_017","city":"TB","area":"TP Thái Bình","street":"","lat":20.452581,"lon":106.319151},{"point_id":"TB_018","city":"TB","area":"TP Thái Bình","street":"","lat":20.457643,"lon":106.370964},{"point_id":"TB_019","city":"TB","area":"TP Thái Bình","street":"Đường Hoàng Văn Thái","lat":20.439517,"lon":106.358511},{"point_id":"TB_020","city":"TB","area":"TP Thái Bình","street":"","lat":20.452674,"lon":106.3385},{"point_id":"TB_021","city":"TB","area":"TP Thái Bình","street":"","lat":20.471779,"lon":106.343293},{"point_id":"TB_022","city":"TB","area":"TP Thái Bình","street":"","lat":20.444285,"lon":106.354258},{"point_id":"TB_023","city":"TB","area":"TP Thái Bình","street":"Đường Trần Lãm","lat":20.434682,"lon":106.348378},{"point_id":"TB_024","city":"TB","area":"TP Thái Bình","street":"","lat":20.438199,"lon":106.302932},{"point_id":"TB_025","city":"TB","area":"TP Thái Bình","street":"","lat":20.433606,"lon":106.369713},{"point_id":"TB_026","city":"TB","area":"TP Thái Bình","street":"Phố Lý Thường Kiệt","lat":20.444475,"lon":106.353321},{"point_id":"TB_027","city":"TB","area":"TP Thái Bình","street":"Quốc lộ 39","lat":20.500146,"lon":106.374577},{"point_id":"TB_028","city":"TB","area":"TP Thái Bình","street":"","lat":20.471345,"lon":106.324418},{"point_id":"TB_029","city":"TB","area":"TP Thái Bình","street":"","lat":20.463784,"lon":106.345602},{"point_id":"TB_030","city":"TB","area":"TP Thái Bình","street":"","lat":20.494995,"lon":106.353627},{"point_id":"TB_031","city":"TB","area":"TP Thái Bình","street":"Đường Võ Nguyên Giáp","lat":20.470122,"lon":106.360075},{"point_id":"TB_032","city":"TB","area":"TP Thái Bình","street":"","lat":20.463821,"lon":106.319667},{"point_id":"TB_033","city":"TB","area":"TP Thái Bình","street":"Đường Trần Lãm","lat":20.442818,"lon":106.357994},{"point_id":"TB_034","city":"TB","area":"TP Thái Bình","street":"","lat":20.490761,"lon":106.356755},{"point_id":"TB_035","city":"TB","area":"TP Thái Bình","street":"","lat":20.433838,"lon":106.358202},{"point_id":"TB_036","city":"TB","area":"TP Thái Bình","street":"Đường Hoàng Văn Thái","lat":20.436109,"lon":106.362157},{"point_id":"TB_037","city":"TB","area":"TP Thái Bình","street":"","lat":20.403872,"lon":106.324141},{"point_id":"TB_038","city":"TB","area":"TP Thái Bình","street":"","lat":20.458636,"lon":106.305114},{"point_id":"TB_039","city":"TB","area":"TP Thái Bình","street":"","lat":20.455102,"lon":106.31833},{"point_id":"TB_040","city":"TB","area":"TP Thái Bình","street":"","lat":20.493185,"lon":106.362461},{"point_id":"TB_041","city":"TB","area":"TP Thái Bình","street":"","lat":20.433939,"lon":106.331853},{"point_id":"TB_042","city":"TB","area":"TP Thái Bình","street":"","lat":20.411584,"lon":106.327641},{"point_id":"TB_043","city":"TB","area":"TP Thái Bình","street":"","lat":20.487152,"lon":106.362741},{"point_id":"TB_044","city":"TB","area":"TP Thái Bình","street":"","lat":20.459763,"lon":106.344253},{"point_id":"TB_045","city":"TB","area":"TP Thái Bình","street":"","lat":20.494322,"lon":106.370746},{"point_id":"TB_046","city":"TB","area":"TP Thái Bình","street":"Quốc lộ 10","lat":20.468861,"lon":106.318109},{"point_id":"TB_047","city":"TB","area":"TP Thái Bình","street":"","lat":20.489205,"lon":106.368611},{"point_id":"TB_048","city":"TB","area":"TP Thái Bình","street":"","lat":20.473124,"lon":106.330669},{"point_id":"TB_049","city":"TB","area":"TP Thái Bình","street":"","lat":20.44349,"lon":106.356773},{"point_id":"TB_050","city":"TB","area":"TP Thái Bình","street":"","lat":20.437455,"lon":106.306218},{"point_id":"TB_051","city":"TB","area":"TP Thái Bình","street":"","lat":20.439496,"lon":106.307504},{"point_id":"TB_052","city":"TB","area":"TP Thái Bình","street":"","lat":20.433937,"lon":106.388023},{"point_id":"TB_053","city":"TB","area":"TP Thái Bình","street":"","lat":20.425819,"lon":106.354878},{"point_id":"TB_054","city":"TB","area":"TP Thái Bình","street":"","lat":20.444106,"lon":106.374672},{"point_id":"TB_055","city":"TB","area":"TP Thái Bình","street":"Phố Lý Thường Kiệt","lat":20.446493,"lon":106.351709},{"point_id":"TB_056","city":"TB","area":"TP Thái Bình","street":"","lat":20.40633,"lon":106.33408},{"point_id":"TB_057","city":"TB","area":"TP Thái Bình","street":"","lat":20.4511,"lon":106.306228},{"point_id":"TB_058","city":"TB","area":"TP Thái Bình","street":"","lat":20.435614,"lon":106.317076},{"point_id":"TB_059","city":"TB","area":"TP Thái Bình","street":"","lat":20.431535,"lon":106.377675},{"point_id":"TB_060","city":"TB","area":"TP Thái Bình","street":"","lat":20.475384,"lon":106.367479},{"point_id":"TB_061","city":"TB","area":"TP Thái Bình","street":"","lat":20.466775,"lon":106.323829},{"point_id":"TB_062","city":"TB","area":"TP Thái Bình","street":"","lat":20.433805,"lon":106.363158},{"point_id":"TB_063","city":"TB","area":"TP Thái Bình","street":"","lat":20.458009,"lon":106.312341},{"point_id":"TB_064","city":"TB","area":"TP Thái Bình","street":"","lat":20.46158,"lon":106.342957},{"point_id":"TB_065","city":"TB","area":"TP Thái Bình","street":"","lat":20.452856,"lon":106.36047},{"point_id":"TB_066","city":"TB","area":"TP Thái Bình","street":"","lat":20.437935,"lon":106.325368},{"point_id":"TB_067","city":"TB","area":"TP Thái Bình","street":"","lat":20.468413,"lon":106.373441},{"point_id":"TB_068","city":"TB","area":"TP Thái Bình","street":"","lat":20.482069,"lon":106.372439},{"point_id":"TB_069","city":"TB","area":"TP Thái Bình","street":"","lat":20.458455,"lon":106.316919},{"point_id":"TB_070","city":"TB","area":"TP Thái Bình","street":"","lat":20.444759,"lon":106.322086},{"point_id":"TB_071","city":"TB","area":"TP Thái Bình","street":"","lat":20.452366,"lon":106.339098},{"point_id":"TB_072","city":"TB","area":"TP Thái Bình","street":"","lat":20.45659,"lon":106.36021},{"point_id":"TB_073","city":"TB","area":"TP Thái Bình","street":"","lat":20.432084,"lon":106.339016},{"point_id":"TB_074","city":"TB","area":"TP Thái Bình","street":"","lat":20.493408,"lon":106.349704},{"point_id":"TB_075","city":"TB","area":"TP Thái Bình","street":"","lat":20.460574,"lon":106.382249},{"point_id":"TB_076","city":"TB","area":"TP Thái Bình","street":"","lat":20.439362,"lon":106.345617},{"point_id":"TB_077","city":"TB","area":"TP Thái Bình","street":"","lat":20.472132,"lon":106.325946},{"point_id":"TB_078","city":"TB","area":"TP Thái Bình","street":"Đường Trần Nhân Tông","lat":20.446159,"lon":106.332967},{"point_id":"TB_079","city":"TB","area":"TP Thái Bình","street":"Quốc lộ 39","lat":20.500055,"lon":106.374331},{"point_id":"TB_080","city":"TB","area":"TP Thái Bình","street":"","lat":20.478462,"lon":106.358566},{"point_id":"TB_081","city":"TB","area":"TP Thái Bình","street":"","lat":20.483405,"lon":106.34067},{"point_id":"TB_082","city":"TB","area":"TP Thái Bình","street":"Ngõ Đoan Túc","lat":20.462792,"lon":106.339482},{"point_id":"TB_083","city":"TB","area":"TP Thái Bình","street":"Đường Lê Thánh Tông","lat":20.443772,"lon":106.329346},{"point_id":"TB_084","city":"TB","area":"TP Thái Bình","street":"","lat":20.482356,"lon":106.349007},{"point_id":"TB_085","city":"TB","area":"TP Thái Bình","street":"","lat":20.437676,"lon":106.338125},{"point_id":"TB_086","city":"TB","area":"TP Thái Bình","street":"","lat":20.445741,"lon":106.387605},{"point_id":"TB_087","city":"TB","area":"TP Thái Bình","street":"","lat":20.450741,"lon":106.371748},{"point_id":"TB_088","city":"TB","area":"TP Thái Bình","street":"","lat":20.475112,"lon":106.347364},{"point_id":"TB_089","city":"TB","area":"TP Thái Bình","street":"","lat":20.434977,"lon":106.37092},{"point_id":"TB_090","city":"TB","area":"TP Thái Bình","street":"","lat":20.434012,"lon":106.31526},{"point_id":"TB_091","city":"TB","area":"TP Thái Bình","street":"Đường số 22 Trần Lãm","lat":20.44159,"lon":106.352926},{"point_id":"TB_092","city":"TB","area":"TP Thái Bình","street":"","lat":20.494144,"lon":106.347511},{"point_id":"TB_093","city":"TB","area":"TP Thái Bình","street":"Phố Bùi Sĩ Tiêm","lat":20.456235,"lon":106.335675},{"point_id":"TB_094","city":"TB","area":"TP Thái Bình","street":"Trần Quang Khải","lat":20.487252,"lon":106.38082},{"point_id":"TB_095","city":"TB","area":"TP Thái Bình","street":"","lat":20.475347,"lon":106.335367},{"point_id":"TB_096","city":"TB","area":"TP Thái Bình","street":"","lat":20.479307,"lon":106.348196},{"point_id":"TB_097","city":"TB","area":"TP Thái Bình","street":"","lat":20.449815,"lon":106.327076},{"point_id":"TB_098","city":"TB","area":"TP Thái Bình","street":"","lat":20.486279,"lon":106.385745},{"point_id":"TB_099","city":"TB","area":"TP Thái Bình","street":"","lat":20.472678,"lon":106.336725},{"point_id":"TB_100","city":"TB","area":"TP Thái Bình","street":"Vành Đai 1 Thái Bình","lat":20.442037,"lon":106.367853}],"HN":[{"point_id":"HN_001","city":"HN","area":"Quận Long Biên","street":"","lat":21.002627,"lon":105.898377,"zone":"Z1"},{"point_id":"HN_002","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.03889,"lon":105.7396,"zone":"Z3"},{"point_id":"HN_003","city":"HN","area":"Quận Long Biên","street":"","lat":21.015228,"lon":105.878352,"zone":"Z1"},{"point_id":"HN_004","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Phú Minh","lat":21.065046,"lon":105.742595,"zone":"Z2"},{"point_id":"HN_005","city":"HN","area":"Quận Bắc Từ Liêm","street":"Phố Nguyên Xá","lat":21.054612,"lon":105.739976,"zone":"Z2"},{"point_id":"HN_006","city":"HN","area":"Quận Nam Từ Liêm","street":"Phố Bạch Thành Phong","lat":21.003137,"lon":105.773426,"zone":"Z3"},{"point_id":"HN_007","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.01235,"lon":105.772338,"zone":"Z3"},{"point_id":"HN_008","city":"HN","area":"Quận Long Biên","street":"","lat":21.065246,"lon":105.886741,"zone":"Z1"},{"point_id":"HN_009","city":"HN","area":"Quận Long Biên","street":"","lat":21.006468,"lon":105.900073,"zone":"Z1"},{"point_id":"HN_010","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Phúc Diễn","lat":21.040506,"lon":105.760365,"zone":"Z2"},{"point_id":"HN_011","city":"HN","area":"Quận Hoàng Mai","street":"Ngõ 467 Đường Lĩnh Nam","lat":20.98367,"lon":105.882269,"zone":"Z1"},{"point_id":"HN_012","city":"HN","area":"Quận Hoàng Mai","street":"Ngõ 553 Đường Giải Phóng","lat":20.98577,"lon":105.844981,"zone":"Z1"},{"point_id":"HN_013","city":"HN","area":"Quận Long Biên","street":"","lat":21.045444,"lon":105.854552,"zone":"Z1"},{"point_id":"HN_014","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Bờ tây sông Nhuệ","lat":21.074778,"lon":105.771191,"zone":"Z2"},{"point_id":"HN_015","city":"HN","area":"Quận Hoàn Kiếm","street":"Phố Hàng Trống","lat":21.030378,"lon":105.849794,"zone":"Z1"},{"point_id":"HN_016","city":"HN","area":"Quận Hà Đông","street":"","lat":20.961111,"lon":105.756208,"zone":"Z3"},{"point_id":"HN_017","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.052984,"lon":105.779154,"zone":"Z2"},{"point_id":"HN_018","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.082376,"lon":105.755745,"zone":"Z2"},{"point_id":"HN_019","city":"HN","area":"Quận Long Biên","street":"Hoa Phượng","lat":21.046821,"lon":105.916907,"zone":"Z1"},{"point_id":"HN_020","city":"HN","area":"Quận Long Biên","street":"","lat":21.021511,"lon":105.882776,"zone":"Z1"},{"point_id":"HN_021","city":"HN","area":"Quận Long Biên","street":"","lat":21.066931,"lon":105.848677,"zone":"Z1"},{"point_id":"HN_022","city":"HN","area":"Quận Hà Đông","street":"","lat":20.956643,"lon":105.773014,"zone":"Z3"},{"point_id":"HN_023","city":"HN","area":"Quận Hà Đông","street":"","lat":20.939529,"lon":105.734602,"zone":"Z3"},{"point_id":"HN_024","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.970838,"lon":105.888117,"zone":"Z1"},{"point_id":"HN_025","city":"HN","area":"Quận Thanh Xuân","street":"","lat":20.991817,"lon":105.801493,"zone":"Z3"},{"point_id":"HN_026","city":"HN","area":"Quận Hai Bà Trưng","street":"Ngách 523/26 Phố Minh Khai","lat":21.004022,"lon":105.868739,"zone":"Z1"},{"point_id":"HN_027","city":"HN","area":"Quận Long Biên","street":"","lat":21.008317,"lon":105.894627,"zone":"Z1"},{"point_id":"HN_028","city":"HN","area":"Quận Hà Đông","street":"","lat":20.94937,"lon":105.773132,"zone":"Z3"},{"point_id":"HN_029","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.953779,"lon":105.881949,"zone":"Z1"},{"point_id":"HN_030","city":"HN","area":"Quận Hoàn Kiếm","street":"","lat":21.02939,"lon":105.847272,"zone":"Z1"},{"point_id":"HN_031","city":"HN","area":"Quận Bắc Từ Liêm","street":"Ngõ 27 Phố Kiều Mai","lat":21.041357,"lon":105.753715,"zone":"Z2"},{"point_id":"HN_032","city":"HN","area":"Quận Hà Đông","street":"","lat":20.936179,"lon":105.782245,"zone":"Z3"},{"point_id":"HN_033","city":"HN","area":"Quận Long Biên","street":"Hoa Phượng 1","lat":21.055085,"lon":105.914296,"zone":"Z1"},{"point_id":"HN_034","city":"HN","area":"Quận Long Biên","street":"Ngõ 216 Đường Cổ Linh","lat":21.023282,"lon":105.901952,"zone":"Z1"},{"point_id":"HN_035","city":"HN","area":"Quận Long Biên","street":"","lat":21.014095,"lon":105.922109,"zone":"Z1"},{"point_id":"HN_036","city":"HN","area":"Quận Hà Đông","street":"","lat":20.937172,"lon":105.75894,"zone":"Z3"},{"point_id":"HN_037","city":"HN","area":"Quận Cầu Giấy","street":"","lat":21.045822,"lon":105.802841,"zone":"Z2"},{"point_id":"HN_038","city":"HN","area":"Quận Cầu Giấy","street":"","lat":21.043261,"lon":105.799552,"zone":"Z2"},{"point_id":"HN_039","city":"HN","area":"Quận Bắc Từ Liêm","street":"Ngách 11/2 Đường Yên Nội","lat":21.083679,"lon":105.750808,"zone":"Z2"},{"point_id":"HN_040","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.073964,"lon":105.780999,"zone":"Z2"},{"point_id":"HN_041","city":"HN","area":"Quận Bắc Từ Liêm","street":"Phố Tân Phong","lat":21.076542,"lon":105.765652,"zone":"Z2"},{"point_id":"HN_042","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":20.989387,"lon":105.758655,"zone":"Z3"},{"point_id":"HN_043","city":"HN","area":"Quận Nam Từ Liêm","street":"Đường Đại Việt","lat":21.006497,"lon":105.746725,"zone":"Z3"},{"point_id":"HN_044","city":"HN","area":"Quận Hai Bà Trưng","street":"","lat":21.016017,"lon":105.84326,"zone":"Z1"},{"point_id":"HN_045","city":"HN","area":"Quận Long Biên","street":"Đường Nguyễn Văn Cừ","lat":21.048687,"lon":105.882131,"zone":"Z1"},{"point_id":"HN_046","city":"HN","area":"Quận Long Biên","street":"","lat":21.067247,"lon":105.898015,"zone":"Z1"},{"point_id":"HN_047","city":"HN","area":"Quận Hoàng Mai","street":"Lối vào sân xe buýt (Làn 1)","lat":20.979736,"lon":105.841359,"zone":"Z1"},{"point_id":"HN_048","city":"HN","area":"Quận Hà Đông","street":"","lat":20.943487,"lon":105.730032,"zone":"Z3"},{"point_id":"HN_049","city":"HN","area":"Quận Tây Hồ","street":"","lat":21.06832,"lon":105.805614,"zone":"Z2"},{"point_id":"HN_050","city":"HN","area":"Quận Cầu Giấy","street":"Phố Hoàng Đạo Thúy","lat":21.008194,"lon":105.801839,"zone":"Z2"},{"point_id":"HN_051","city":"HN","area":"Quận Ba Đình","street":"","lat":21.027268,"lon":105.821132,"zone":"Z2"},{"point_id":"HN_052","city":"HN","area":"Quận Long Biên","street":"","lat":21.026648,"lon":105.92143,"zone":"Z1"},{"point_id":"HN_053","city":"HN","area":"Quận Cầu Giấy","street":"","lat":21.043549,"lon":105.787294,"zone":"Z2"},{"point_id":"HN_054","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.093087,"lon":105.772746,"zone":"Z2"},{"point_id":"HN_055","city":"HN","area":"Nội thành Hà Nội","street":"","lat":21.106058,"lon":105.743968,"zone":"Z2"},{"point_id":"HN_056","city":"HN","area":"Quận Long Biên","street":"","lat":21.028383,"lon":105.874345,"zone":"Z1"},{"point_id":"HN_057","city":"HN","area":"Quận Tây Hồ","street":"","lat":21.076388,"lon":105.838808,"zone":"Z2"},{"point_id":"HN_058","city":"HN","area":"Quận Long Biên","street":"","lat":21.017854,"lon":105.8834,"zone":"Z1"},{"point_id":"HN_059","city":"HN","area":"Quận Hà Đông","street":"Ngõ 80 Đường La Nội","lat":20.979563,"lon":105.74942,"zone":"Z3"},{"point_id":"HN_060","city":"HN","area":"Quận Tây Hồ","street":"","lat":21.07999,"lon":105.823797,"zone":"Z2"},{"point_id":"HN_061","city":"HN","area":"Quận Tây Hồ","street":"UNIS Road","lat":21.076371,"lon":105.807665,"zone":"Z2"},{"point_id":"HN_062","city":"HN","area":"Quận Long Biên","street":"Phố Bắc Cầu","lat":21.078902,"lon":105.845346,"zone":"Z1"},{"point_id":"HN_063","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.9546,"lon":105.844778,"zone":"Z1"},{"point_id":"HN_064","city":"HN","area":"Quận Đống Đa","street":"","lat":21.012402,"lon":105.822741,"zone":"Z3"},{"point_id":"HN_065","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.058103,"lon":105.760375,"zone":"Z2"},{"point_id":"HN_066","city":"HN","area":"Quận Thanh Xuân","street":"","lat":21.006504,"lon":105.803363,"zone":"Z3"},{"point_id":"HN_067","city":"HN","area":"Quận Long Biên","street":"","lat":21.04406,"lon":105.933766,"zone":"Z1"},{"point_id":"HN_068","city":"HN","area":"Quận Hoàn Kiếm","street":"Phố Đinh Tiên Hoàng","lat":21.026675,"lon":105.853462,"zone":"Z1"},{"point_id":"HN_069","city":"HN","area":"Quận Hà Đông","street":"","lat":20.956572,"lon":105.771613,"zone":"Z3"},{"point_id":"HN_070","city":"HN","area":"Quận Bắc Từ Liêm","street":"Phố Ngọa Long","lat":21.050546,"lon":105.744602,"zone":"Z2"},{"point_id":"HN_071","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.032507,"lon":105.743278,"zone":"Z3"},{"point_id":"HN_072","city":"HN","area":"Quận Đống Đa","street":"Ngách 1194/90 Đường Láng","lat":21.026714,"lon":105.800667,"zone":"Z3"},{"point_id":"HN_073","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Tây Tựu","lat":21.082825,"lon":105.733697,"zone":"Z2"},{"point_id":"HN_074","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":20.984687,"lon":105.765837,"zone":"Z3"},{"point_id":"HN_075","city":"HN","area":"Quận Ba Đình","street":"Phố Phạm Huy Thông","lat":21.02777,"lon":105.810116,"zone":"Z2"},{"point_id":"HN_076","city":"HN","area":"Quận Hà Đông","street":"","lat":20.939346,"lon":105.740908,"zone":"Z3"},{"point_id":"HN_077","city":"HN","area":"Quận Hoàng Mai","street":"Ngõ 110 Phố Nam Dư","lat":20.986118,"lon":105.886049,"zone":"Z1"},{"point_id":"HN_078","city":"HN","area":"Quận Tây Hồ","street":"Phố Từ Hoa","lat":21.059677,"lon":105.82996,"zone":"Z2"},{"point_id":"HN_079","city":"HN","area":"Quận Thanh Xuân","street":"","lat":20.990769,"lon":105.823285,"zone":"Z3"},{"point_id":"HN_080","city":"HN","area":"Quận Long Biên","street":"Ngách 11 Ngõ Thống Nhất","lat":21.011468,"lon":105.894356,"zone":"Z1"},{"point_id":"HN_081","city":"HN","area":"Quận Hoàn Kiếm","street":"","lat":21.035957,"lon":105.844991,"zone":"Z1"},{"point_id":"HN_082","city":"HN","area":"Quận Long Biên","street":"Đường Nguyễn Văn Linh","lat":21.046161,"lon":105.894257,"zone":"Z1"},{"point_id":"HN_083","city":"HN","area":"Quận Long Biên","street":"","lat":21.030912,"lon":105.9063,"zone":"Z1"},{"point_id":"HN_084","city":"HN","area":"Quận Tây Hồ","street":"Đường Lạc Long Quân","lat":21.067933,"lon":105.81124,"zone":"Z2"},{"point_id":"HN_085","city":"HN","area":"Quận Long Biên","street":"Ngõ 51 Đường Gia Thượng","lat":21.071132,"lon":105.880362,"zone":"Z1"},{"point_id":"HN_086","city":"HN","area":"Quận Long Biên","street":"","lat":20.998856,"lon":105.898584,"zone":"Z1"},{"point_id":"HN_087","city":"HN","area":"Quận Long Biên","street":"","lat":21.051402,"lon":105.876444,"zone":"Z1"},{"point_id":"HN_088","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.06205,"lon":105.772634,"zone":"Z2"},{"point_id":"HN_089","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.025895,"lon":105.768531,"zone":"Z3"},{"point_id":"HN_090","city":"HN","area":"Quận Long Biên","street":"","lat":21.030836,"lon":105.910123,"zone":"Z1"},{"point_id":"HN_091","city":"HN","area":"Quận Long Biên","street":"","lat":21.050398,"lon":105.871382,"zone":"Z1"},{"point_id":"HN_092","city":"HN","area":"Quận Hà Đông","street":"Đường Dương Nội","lat":20.977967,"lon":105.746564,"zone":"Z3"},{"point_id":"HN_093","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.989977,"lon":105.894428,"zone":"Z1"},{"point_id":"HN_094","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.025636,"lon":105.758169,"zone":"Z3"},{"point_id":"HN_095","city":"HN","area":"Quận Thanh Xuân","street":"Phố Vương Thừa Vũ","lat":21.000613,"lon":105.822302,"zone":"Z3"},{"point_id":"HN_096","city":"HN","area":"Quận Hoàng Mai","street":"Bắc Linh Đàm","lat":20.970331,"lon":105.829642,"zone":"Z1"},{"point_id":"HN_097","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.09151,"lon":105.763168,"zone":"Z2"},{"point_id":"HN_098","city":"HN","area":"Quận Long Biên","street":"Đường Bát Khối","lat":21.023616,"lon":105.886642,"zone":"Z1"},{"point_id":"HN_099","city":"HN","area":"Quận Hà Đông","street":"","lat":20.984766,"lon":105.79062,"zone":"Z3"},{"point_id":"HN_100","city":"HN","area":"Quận Hà Đông","street":"","lat":20.927626,"lon":105.724287,"zone":"Z3"},{"point_id":"HN_101","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.008322,"lon":105.766619,"zone":"Z3"},{"point_id":"HN_102","city":"HN","area":"Quận Long Biên","street":"Ngõ 85 Đường Bát Khối","lat":21.026901,"lon":105.886161,"zone":"Z1"},{"point_id":"HN_103","city":"HN","area":"Quận Tây Hồ","street":"Ngõ 69 Phố Tứ Liên","lat":21.068017,"lon":105.831612,"zone":"Z2"},{"point_id":"HN_104","city":"HN","area":"Quận Hoàng Mai","street":"Phố Thanh Đàm","lat":20.995091,"lon":105.886541,"zone":"Z1"},{"point_id":"HN_105","city":"HN","area":"Quận Long Biên","street":"","lat":21.01726,"lon":105.884193,"zone":"Z1"},{"point_id":"HN_106","city":"HN","area":"Quận Long Biên","street":"","lat":21.050859,"lon":105.87438,"zone":"Z1"},{"point_id":"HN_107","city":"HN","area":"Quận Hà Đông","street":"","lat":20.960245,"lon":105.774963,"zone":"Z3"},{"point_id":"HN_108","city":"HN","area":"Quận Đống Đa","street":"Ngõ 1118 Đường Láng","lat":21.024913,"lon":105.798537,"zone":"Z3"},{"point_id":"HN_109","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.986192,"lon":105.825749,"zone":"Z1"},{"point_id":"HN_110","city":"HN","area":"Quận Long Biên","street":"","lat":21.041822,"lon":105.888777,"zone":"Z1"},{"point_id":"HN_111","city":"HN","area":"Quận Long Biên","street":"Ngõ 76 Phố Hoàng Thế Thiện","lat":21.039091,"lon":105.906902,"zone":"Z1"},{"point_id":"HN_112","city":"HN","area":"Quận Long Biên","street":"Ngách 157/2 Phố Đức Giang","lat":21.069656,"lon":105.881435,"zone":"Z1"},{"point_id":"HN_113","city":"HN","area":"Quận Long Biên","street":"","lat":21.052724,"lon":105.929384,"zone":"Z1"},{"point_id":"HN_114","city":"HN","area":"Quận Hai Bà Trưng","street":"Phố Nguyễn Bỉnh Khiêm","lat":21.014776,"lon":105.848353,"zone":"Z1"},{"point_id":"HN_115","city":"HN","area":"Quận Ba Đình","street":"","lat":21.037044,"lon":105.827355,"zone":"Z2"},{"point_id":"HN_116","city":"HN","area":"Quận Hà Đông","street":"","lat":20.993083,"lon":105.740093,"zone":"Z3"},{"point_id":"HN_117","city":"HN","area":"Quận Cầu Giấy","street":"","lat":21.043548,"lon":105.773004,"zone":"Z2"},{"point_id":"HN_118","city":"HN","area":"Quận Hoàng Mai","street":"","lat":20.983933,"lon":105.894418,"zone":"Z1"},{"point_id":"HN_119","city":"HN","area":"Quận Hai Bà Trưng","street":"Phố Tô Hiến Thành","lat":21.013558,"lon":105.850947,"zone":"Z1"},{"point_id":"HN_120","city":"HN","area":"Quận Tây Hồ","street":"","lat":21.081095,"lon":105.827159,"zone":"Z2"},{"point_id":"HN_121","city":"HN","area":"Quận Hà Đông","street":"","lat":20.928585,"lon":105.722189,"zone":"Z3"},{"point_id":"HN_122","city":"HN","area":"Quận Long Biên","street":"Ngõ 101 Đường Gia Thượng","lat":21.075265,"lon":105.88829,"zone":"Z1"},{"point_id":"HN_123","city":"HN","area":"Quận Long Biên","street":"Phố Lưu Khánh Đàm","lat":21.059994,"lon":105.911056,"zone":"Z1"},{"point_id":"HN_124","city":"HN","area":"Quận Ba Đình","street":"","lat":21.035644,"lon":105.830685,"zone":"Z2"},{"point_id":"HN_125","city":"HN","area":"Quận Long Biên","street":"","lat":21.058114,"lon":105.92226,"zone":"Z1"},{"point_id":"HN_126","city":"HN","area":"Quận Hai Bà Trưng","street":"Ngách 40/16 phố Tạ Quang Bửu","lat":21.006789,"lon":105.846607,"zone":"Z1"},{"point_id":"HN_127","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":21.021658,"lon":105.768666,"zone":"Z3"},{"point_id":"HN_128","city":"HN","area":"Quận Long Biên","street":"","lat":21.021233,"lon":105.877402,"zone":"Z1"},{"point_id":"HN_129","city":"HN","area":"Quận Long Biên","street":"","lat":21.049928,"lon":105.854781,"zone":"Z1"},{"point_id":"HN_130","city":"HN","area":"Quận Long Biên","street":"","lat":21.020072,"lon":105.903528,"zone":"Z1"},{"point_id":"HN_131","city":"HN","area":"Quận Bắc Từ Liêm","street":"Phố Viên","lat":21.06738,"lon":105.772602,"zone":"Z2"},{"point_id":"HN_132","city":"HN","area":"Quận Bắc Từ Liêm","street":"Hẻm 205/53/54 Đường Xuân Đỉnh","lat":21.067727,"lon":105.79537,"zone":"Z2"},{"point_id":"HN_133","city":"HN","area":"Quận Hà Đông","street":"Đường Chiến Thắng","lat":20.966885,"lon":105.762878,"zone":"Z3"},{"point_id":"HN_134","city":"HN","area":"Quận Long Biên","street":"Ngõ 47 Phố Hoàng Minh Đạo","lat":21.048046,"lon":105.886677,"zone":"Z1"},{"point_id":"HN_135","city":"HN","area":"Quận Hoàng Mai","street":"Phố Nam Dư","lat":20.987637,"lon":105.888538,"zone":"Z1"},{"point_id":"HN_136","city":"HN","area":"Quận Nam Từ Liêm","street":"","lat":20.99682,"lon":105.748451,"zone":"Z3"},{"point_id":"HN_137","city":"HN","area":"Quận Bắc Từ Liêm","street":"Đường Đức Thắng","lat":21.076285,"lon":105.777434,"zone":"Z2"},{"point_id":"HN_138","city":"HN","area":"Quận Long Biên","street":"","lat":21.069265,"lon":105.886612,"zone":"Z1"},{"point_id":"HN_139","city":"HN","area":"Quận Bắc Từ Liêm","street":"Ngõ 36 Đường Nguyễn Đạo An","lat":21.054587,"lon":105.76059,"zone":"Z2"},{"point_id":"HN_140","city":"HN","area":"Quận Bắc Từ Liêm","street":"","lat":21.060715,"lon":105.749676,"zone":"Z2"},{"point_id":"HN_141","city":"HN","area":"Quận Cầu Giấy","street":"Ngõ 16 Phố Phan Văn Trường","lat":21.040806,"lon":105.78674,"zone":"Z2"},{"point_id":"HN_142","city":"HN","area":"Quận Hoàn Kiếm","street":"Đường Trần Quang Khải","lat":21.031099,"lon":105.856632,"zone":"Z1"},{"point_id":"HN_143","city":"HN","area":"Quận Hai Bà Trưng","street":"Phố Lê Thanh Nghị","lat":21.001797,"lon":105.842382,"zone":"Z1"},{"point_id":"HN_144","city":"HN","area":"Quận Thanh Xuân","street":"Ngõ 583 Phố Vũ Tông Phan","lat":20.98793,"lon":105.818116,"zone":"Z3"},{"point_id":"HN_145","city":"HN","area":"Quận Cầu Giấy","street":"Ngách 34 Ngõ 232 Yên Hòa","lat":21.024166,"lon":105.792241,"zone":"Z2"},{"point_id":"HN_146","city":"HN","area":"Quận Long Biên","street":"Phố Đào Văn Tập","lat":21.054597,"lon":105.911217,"zone":"Z1"},{"point_id":"HN_147","city":"HN","area":"Quận Hà Đông","street":"LK6A","lat":20.986099,"lon":105.785128,"zone":"Z3"},{"point_id":"HN_148","city":"HN","area":"Quận Hoàn Kiếm","street":"Phố Mã Mây","lat":21.034743,"lon":105.85344,"zone":"Z1"},{"point_id":"HN_149","city":"HN","area":"Quận Long Biên","street":"","lat":21.03267,"lon":105.887439,"zone":"Z1"},{"point_id":"HN_150","city":"HN","area":"Quận Đống Đa","street":"Phố Ô Đồng Lầm","lat":21.012401,"lon":105.841105,"zone":"Z3"}]},"presets":{"MEDIUM_X25":[["M25_001","TB_TO_HN",4,0,2,"TB_097","HN_043",87.14,"Z3"],["M25_002","TB_TO_HN",4,0,2,"TB_012","HN_078",89.64,"Z2"],["M25_003","TB_TO_HN",4,0,1,"TB_015","HN_034",77.98,"Z1"],["M25_004","TB_TO_HN",4,0,1,"TB_053","HN_041",99.69,"Z2"],["M25_005","TB_TO_HN",4,0,1,"TB_047","HN_068",81.0,"Z1"],["M25_006","HN_TO_TB",4,0,1,"HN_082","TB_039",80.95,"Z1"],["M25_007","TB_TO_HN",4,0,1,"TB_092","HN_068",84.46,"Z1"],["M25_008","TB_TO_HN",4,0,1,"TB_071","HN_019",78.69,"Z1"],["M25_009","TB_TO_HN",4,0,1,"TB_040","HN_046",79.38,"Z1"],["M25_010","TB_TO_HN",4,0,1,"TB_026","HN_036",89.98,"Z3"],["M25_011","TB_TO_HN",4,12,1,"TB_015","HN_105",82.99,"Z1"],["M25_012","HN_TO_TB",4,19,2,"HN_144","TB_080",81.9,"Z3"],["M25_013","TB_TO_HN",4,26,1,"TB_047","HN_128",75.88,"Z1"],["M25_014","TB_TO_HN",4,75,1,"TB_083","HN_070",89.04,"Z2"],["M25_015","HN_TO_TB",4,114,1,"HN_055","TB_097",100.85,"Z2"],["M25_016","TB_TO_HN",4,126,1,"TB_010","HN_045",79.17,"Z1"],["M25_017","TB_TO_HN",4,152,1,"TB_069","HN_041",93.94,"Z2"],["M25_018","TB_TO_HN",5,0,1,"TB_080","HN_087",77.3,"Z1"],["M25_019","TB_TO_HN",5,0,1,"TB_042","HN_006",86.98,"Z3"],["M25_020","TB_TO_HN",5,0,1,"TB_090","HN_130",79.43,"Z1"],["M25_021","TB_TO_HN",5,0,1,"TB_084","HN_098",73.46,"Z1"],["M25_022","TB_TO_HN",5,20,1,"TB_076","HN_049",92.79,"Z2"],["M25_023","TB_TO_HN",5,20,1,"TB_093","HN_120",93.45,"Z2"],["M25_024","TB_TO_HN",5,50,1,"TB_048","HN_088",91.59,"Z2"],["M25_025","HN_TO_TB",5,52,1,"HN_054","TB_034",92.69,"Z2"],["M25_026","TB_TO_HN",5,73,1,"TB_019","HN_146",82.63,"Z1"],["M25_027","TB_TO_HN",5,96,1,"TB_043","HN_129",91.11,"Z1"],["M25_028","TB_TO_HN",5,103,1,"TB_009","HN_006",85.94,"Z3"],["M25_029","TB_TO_HN",5,129,1,"TB_004","HN_056",76.17,"Z1"],["M25_030","TB_TO_HN",5,129,2,"TB_097","HN_128",80.2,"Z1"],["M25_031","TB_TO_HN",5,168,1,"TB_061","HN_065",89.71,"Z2"],["M25_032","HN_TO_TB",5,174,3,"HN_139","TB_005",93.31,"Z2"],["M25_033","TB_TO_HN",5,212,1,"TB_087","HN_016",92.29,"Z3"],["M25_034","TB_TO_HN",6,12,2,"TB_050","HN_079",74.06,"Z3"],["M25_035","TB_TO_HN",6,15,1,"TB_006","HN_002",92.4,"Z3"],["M25_036","TB_TO_HN",6,19,1,"TB_086","HN_091",87.14,"Z1"],["M25_037","HN_TO_TB",6,62,1,"HN_101","TB_006",86.33,"Z3"],["M25_038","TB_TO_HN",6,91,3,"TB_069","HN_076",88.57,"Z3"],["M25_039","TB_TO_HN",6,125,2,"TB_037","HN_079",80.7,"Z3"],["M25_040","TB_TO_HN",6,129,1,"TB_050","HN_070",85.69,"Z2"],["M25_041","HN_TO_TB",6,155,1,"HN_111","TB_082",79.37,"Z1"],["M25_042","HN_TO_TB",6,176,1,"HN_021","TB_014",97.31,"Z1"],["M25_043","HN_TO_TB",6,189,1,"HN_070","TB_095",90.18,"Z2"],["M25_044","TB_TO_HN",6,199,2,"TB_025","HN_028",89.93,"Z3"],["M25_045","TB_TO_HN",6,207,2,"TB_097","HN_094",87.2,"Z3"],["M25_046","HN_TO_TB",6,226,2,"HN_082","TB_099",78.5,"Z1"],["M25_047","HN_TO_TB",6,235,1,"HN_134","TB_070",81.86,"Z1"],["M25_048","TB_TO_HN",6,240,1,"TB_025","HN_052",81.02,"Z1"],["M25_049","TB_TO_HN",6,265,1,"TB_098","HN_043",97.3,"Z3"],["M25_050","TB_TO_HN",6,268,1,"TB_068","HN_013",90.27,"Z1"],["M25_051","HN_TO_TB",6,275,1,"HN_012","TB_066",74.38,"Z1"],["M25_052","TB_TO_HN",6,275,1,"TB_003","HN_142",85.77,"Z1"],["M25_053","TB_TO_HN",6,289,2,"TB_017","HN_041",93.59,"Z2"],["M25_054","TB_TO_HN",6,290,1,"TB_026","HN_105",80.92,"Z1"],["M25_055","HN_TO_TB",7,68,1,"HN_028","TB_052",92.44,"Z3"],["M25_056","HN_TO_TB",7,72,1,"HN_090","TB_094",78.67,"Z1"],["M25_057","TB_TO_HN",7,78,1,"TB_043","HN_035",68.17,"Z1"],["M25_058","TB_TO_HN",7,95,1,"TB_052","HN_150",86.59,"Z3"],["M25_059","TB_TO_HN",7,101,1,"TB_078","HN_048",91.82,"Z3"],["M25_060","HN_TO_TB",7,112,1,"HN_077","TB_002",81.84,"Z1"],["M25_061","TB_TO_HN",7,128,1,"TB_027","HN_034",70.42,"Z1"],["M25_062","HN_TO_TB",7,143,1,"HN_084","TB_071",89.88,"Z2"],["M25_063","HN_TO_TB",7,150,2,"HN_138","TB_035",88.83,"Z1"],["M25_064","HN_TO_TB",7,154,1,"HN_102","TB_021",76.56,"Z1"],["M25_065","TB_TO_HN",7,159,1,"TB_032","HN_069",83.53,"Z3"],["M25_066","TB_TO_HN",7,187,2,"TB_074","HN_021",92.03,"Z1"],["M25_067","TB_TO_HN",7,188,1,"TB_029","HN_112",81.91,"Z1"],["M25_068","HN_TO_TB",7,192,1,"HN_086","TB_068",75.91,"Z1"],["M25_069","TB_TO_HN",7,216,1,"TB_082","HN_020",79.02,"Z1"],["M25_070","TB_TO_HN",7,224,1,"TB_081","HN_123",81.68,"Z1"],["M25_071","HN_TO_TB",7,234,1,"HN_104","TB_053",84.59,"Z1"],["M25_072","TB_TO_HN",7,243,1,"TB_063","HN_013",90.36,"Z1"],["M25_073","HN_TO_TB",7,245,1,"HN_001","TB_036",79.57,"Z1"],["M25_074","TB_TO_HN",7,256,2,"TB_026","HN_071",94.42,"Z3"],["M25_075","TB_TO_HN",7,262,1,"TB_052","HN_044",89.01,"Z1"],["M25_076","HN_TO_TB",7,263,1,"HN_149","TB_004",73.74,"Z1"],["M25_077","TB_TO_HN",7,320,1,"TB_070","HN_072",83.51,"Z3"],["M25_078","TB_TO_HN",7,331,1,"TB_028","HN_064",80.84,"Z3"],["M25_079","HN_TO_TB",8,130,1,"HN_055","TB_055",102.81,"Z2"],["M25_080","TB_TO_HN",8,145,1,"TB_097","HN_009",78.91,"Z1"],["M25_081","HN_TO_TB",8,178,1,"HN_130","TB_075",75.99,"Z1"],["M25_082","TB_TO_HN",8,181,2,"TB_009","HN_006",85.94,"Z3"],["M25_083","TB_TO_HN",8,196,2,"TB_060","HN_091",78.5,"Z1"],["M25_084","HN_TO_TB",8,211,1,"HN_087","TB_013",82.66,"Z1"],["M25_085","HN_TO_TB",8,217,3,"HN_135","TB_052",86.79,"Z1"],["M25_086","TB_TO_HN",8,218,1,"TB_071","HN_033",80.58,"Z1"],["M25_087","TB_TO_HN",8,237,1,"TB_019","HN_031",91.88,"Z2"],["M25_088","HN_TO_TB",8,247,2,"HN_027","TB_077",78.47,"Z1"],["M25_089","TB_TO_HN",8,256,1,"TB_059","HN_015",89.31,"Z1"],["M25_090","TB_TO_HN",8,262,1,"TB_003","HN_080",82.58,"Z1"],["M25_091","HN_TO_TB",8,297,1,"HN_126","TB_098",87.55,"Z1"],["M25_092","HN_TO_TB",8,316,1,"HN_070","TB_018",95.4,"Z2"],["M25_093","TB_TO_HN",8,333,1,"TB_005","HN_088",93.74,"Z2"],["M25_094","HN_TO_TB",8,339,1,"HN_073","TB_079",93.04,"Z2"],["M25_095","TB_TO_HN",8,352,1,"TB_036","HN_040",95.16,"Z2"],["M25_096","TB_TO_HN",8,354,1,"TB_008","HN_078",88.96,"Z2"],["M25_097","TB_TO_HN",8,358,1,"TB_043","HN_128",74.26,"Z1"],["M25_098","TB_TO_HN",8,358,2,"TB_032","HN_058",80.77,"Z1"],["M25_099","HN_TO_TB",8,369,1,"HN_142","TB_078",83.15,"Z1"],["M25_100","TB_TO_HN",8,378,1,"TB_024","HN_022",78.79,"Z3"],["M25_101","TB_TO_HN",8,378,1,"TB_036","HN_058",81.93,"Z1"],["M25_102","HN_TO_TB",8,406,1,"HN_104","TB_096",76.57,"Z1"],["M25_103","TB_TO_HN",9,190,1,"TB_098","HN_078",92.01,"Z2"],["M25_104","HN_TO_TB",9,251,1,"HN_070","TB_029",91.81,"Z2"],["M25_105","TB_TO_HN",9,256,1,"TB_017","HN_148",81.08,"Z1"],["M25_106","HN_TO_TB",9,280,3,"HN_103","TB_088",85.18,"Z2"],["M25_107","HN_TO_TB",9,285,1,"HN_070","TB_051",88.86,"Z2"],["M25_108","TB_TO_HN",9,296,1,"TB_032","HN_032",81.56,"Z3"],["M25_109","HN_TO_TB",9,303,1,"HN_061","TB_091",93.93,"Z2"],["M25_110","TB_TO_HN",9,336,1,"TB_003","HN_100",99.31,"Z3"],["M25_111","TB_TO_HN",9,344,1,"TB_066","HN_141",84.35,"Z2"],["M25_112","TB_TO_HN",9,347,1,"TB_024","HN_105",83.2,"Z1"],["M25_113","HN_TO_TB",9,371,1,"HN_102","TB_006",78.95,"Z1"],["M25_114","HN_TO_TB",9,380,1,"HN_128","TB_041",81.24,"Z1"],["M25_115","TB_TO_HN",9,388,2,"TB_094","HN_138",87.22,"Z1"],["M25_116","TB_TO_HN",9,409,1,"TB_019","HN_108",86.64,"Z3"],["M25_117","HN_TO_TB",9,453,1,"HN_133","TB_015",90.58,"Z3"],["M25_118","HN_TO_TB",9,473,1,"HN_148","TB_055",83.72,"Z1"],["M25_119","TB_TO_HN",10,267,1,"TB_034","HN_128",75.06,"Z1"],["M25_120","TB_TO_HN",10,275,2,"TB_022","HN_031",91.67,"Z2"],["M25_121","TB_TO_HN",10,302,1,"TB_067","HN_059",92.41,"Z3"],["M25_122","TB_TO_HN",10,307,1,"TB_018","HN_070",97.75,"Z2"],["M25_123","TB_TO_HN",10,328,1,"TB_029","HN_121",94.54,"Z3"],["M25_124","HN_TO_TB",10,343,1,"HN_123","TB_026",82.0,"Z1"],["M25_125","HN_TO_TB",10,396,1,"HN_095","TB_076",83.51,"Z3"],["M25_126","HN_TO_TB",10,402,1,"HN_067","TB_013",81.69,"Z1"],["M25_127","TB_TO_HN",10,403,1,"TB_081","HN_014",94.34,"Z2"],["M25_128","TB_TO_HN",10,415,2,"TB_054","HN_012",83.25,"Z1"],["M25_129","HN_TO_TB",10,449,1,"HN_037","TB_083",86.22,"Z2"],["M25_130","HN_TO_TB",10,455,1,"HN_040","TB_037",94.1,"Z2"],["M25_131","TB_TO_HN",10,465,1,"TB_028","HN_083",75.36,"Z1"],["M25_132","TB_TO_HN",10,466,2,"TB_081","HN_120",93.16,"Z2"],["M25_133","HN_TO_TB",10,494,2,"HN_142","TB_097",83.44,"Z1"],["M25_134","TB_TO_HN",10,506,1,"TB_025","HN_075",90.69,"Z2"],["M25_135","HN_TO_TB",10,524,1,"HN_009","TB_086",84.92,"Z1"],["M25_136","HN_TO_TB",10,530,1,"HN_102","TB_046",75.3,"Z1"],["M25_137","HN_TO_TB",11,324,1,"HN_025","TB_001",79.16,"Z3"],["M25_138","TB_TO_HN",11,330,1,"TB_093","HN_080",79.42,"Z1"],["M25_139","TB_TO_HN",11,338,1,"TB_062","HN_149",80.15,"Z1"],["M25_140","HN_TO_TB",11,366,2,"HN_053","TB_091",90.1,"Z2"],["M25_141","TB_TO_HN",11,403,2,"TB_083","HN_025",78.77,"Z3"],["M25_142","HN_TO_TB",11,407,1,"HN_088","TB_081",94.19,"Z2"],["M25_143","TB_TO_HN",11,425,1,"TB_043","HN_079",78.82,"Z3"],["M25_144","HN_TO_TB",11,432,1,"HN_029","TB_042",81.16,"Z1"],["M25_145","TB_TO_HN",11,446,2,"TB_058","HN_009",80.63,"Z1"],["M25_146","HN_TO_TB",11,449,2,"HN_004","TB_072",96.26,"Z2"],["M25_147","TB_TO_HN",11,450,2,"TB_090","HN_009",81.37,"Z1"],["M25_148","HN_TO_TB",11,452,3,"HN_142","TB_028",80.87,"Z1"],["M25_149","HN_TO_TB",11,503,2,"HN_119","TB_074",84.9,"Z1"],["M25_150","TB_TO_HN",11,504,3,"TB_016","HN_083",75.47,"Z1"],["M25_151","TB_TO_HN",11,535,1,"TB_089","HN_005",96.79,"Z2"],["M25_152","TB_TO_HN",11,536,1,"TB_049","HN_102",79.25,"Z1"],["M25_153","TB_TO_HN",11,558,1,"TB_040","HN_049",88.79,"Z2"],["M25_154","HN_TO_TB",11,560,1,"HN_054","TB_003",98.26,"Z2"],["M25_155","HN_TO_TB",11,561,1,"HN_075","TB_084",85.25,"Z2"],["M25_156","HN_TO_TB",11,573,1,"HN_076","TB_088",91.66,"Z3"],["M25_157","TB_TO_HN",11,581,1,"TB_037","HN_046",93.09,"Z1"],["M25_158","HN_TO_TB",11,587,1,"HN_078","TB_100",88.17,"Z2"],["M25_159","HN_TO_TB",11,593,1,"HN_091","TB_078",82.12,"Z1"],["M25_160","TB_TO_HN",12,360,2,"TB_005","HN_077",81.04,"Z1"],["M25_161","HN_TO_TB",12,390,2,"HN_083","TB_058",80.41,"Z1"],["M25_162","HN_TO_TB",12,394,1,"HN_127","TB_049",90.14,"Z3"],["M25_163","HN_TO_TB",12,401,1,"HN_056","TB_019",81.47,"Z1"],["M25_164","HN_TO_TB",12,415,2,"HN_064","TB_061",80.52,"Z3"],["M25_165","TB_TO_HN",12,416,2,"TB_030","HN_097",104.03,"Z2"],["M25_166","HN_TO_TB",12,446,1,"HN_136","TB_093",89.71,"Z3"],["M25_167","TB_TO_HN",12,468,1,"TB_030","HN_058",84.13,"Z1"],["M25_168","TB_TO_HN",12,489,1,"TB_011","HN_065",93.26,"Z2"],["M25_169","HN_TO_TB",12,497,1,"HN_146","TB_081",79.15,"Z1"],["M25_170","HN_TO_TB",12,498,1,"HN_051","TB_074",89.56,"Z2"],["M25_171","HN_TO_TB",12,505,1,"HN_017","TB_023",90.14,"Z2"],["M25_172","HN_TO_TB",12,511,1,"HN_116","TB_038",87.42,"Z3"],["M25_173","HN_TO_TB",12,515,1,"HN_140","TB_075",97.03,"Z2"],["M25_174","TB_TO_HN",12,517,2,"TB_016","HN_138",82.45,"Z1"],["M25_175","HN_TO_TB",12,520,1,"HN_085","TB_091",86.48,"Z1"],["M25_176","HN_TO_TB",12,524,3,"HN_099","TB_002",83.31,"Z3"],["M25_177","TB_TO_HN",12,530,1,"TB_093","HN_062",89.17,"Z1"],["M25_178","HN_TO_TB",12,532,1,"HN_083","TB_001",77.13,"Z1"],["M25_179","TB_TO_HN",12,544,1,"TB_053","HN_142",86.48,"Z1"],["M25_180","HN_TO_TB",12,603,1,"HN_138","TB_047",81.69,"Z1"],["M25_181","TB_TO_HN",12,621,1,"TB_076","HN_067",84.2,"Z1"],["M25_182","TB_TO_HN",12,623,1,"TB_060","HN_092",88.93,"Z3"],["M25_183","HN_TO_TB",12,627,1,"HN_060","TB_055",93.33,"Z2"],["M25_184","TB_TO_HN",12,628,2,"TB_007","HN_082",85.28,"Z1"],["M25_185","HN_TO_TB",12,637,1,"HN_121","TB_050",91.25,"Z3"],["M25_186","HN_TO_TB",12,639,2,"HN_030","TB_020",84.91,"Z1"],["M25_187","HN_TO_TB",12,643,1,"HN_043","TB_033",89.17,"Z3"],["M25_188","TB_TO_HN",12,651,1,"TB_021","HN_031",90.37,"Z2"],["M25_189","HN_TO_TB",13,437,2,"HN_117","TB_040",85.48,"Z2"],["M25_190","HN_TO_TB",13,439,1,"HN_108","TB_033",87.34,"Z3"],["M25_191","HN_TO_TB",13,484,1,"HN_031","TB_063",85.32,"Z2"],["M25_192","HN_TO_TB",13,494,1,"HN_025","TB_061",78.05,"Z3"],["M25_193","HN_TO_TB",13,496,1,"HN_047","TB_025",82.6,"Z1"],["M25_194","HN_TO_TB",13,541,2,"HN_096","TB_092",80.81,"Z1"],["M25_195","HN_TO_TB",13,545,1,"HN_083","TB_046",75.54,"Z1"],["M25_196","HN_TO_TB",13,547,1,"HN_117","TB_053",90.29,"Z2"],["M25_197","HN_TO_TB",13,563,1,"HN_071","TB_032",90.54,"Z3"],["M25_198","TB_TO_HN",13,575,1,"TB_075","HN_109",86.19,"Z1"],["M25_199","TB_TO_HN",13,579,1,"TB_073","HN_011",80.81,"Z1"],["M25_200","HN_TO_TB",13,587,1,"HN_088","TB_088",92.72,"Z2"],["M25_201","TB_TO_HN",13,595,2,"TB_040","HN_123",76.48,"Z1"],["M25_202","TB_TO_HN",13,598,1,"TB_062","HN_108",87.35,"Z3"],["M25_203","HN_TO_TB",13,614,1,"HN_095","TB_030",88.03,"Z3"],["M25_204","HN_TO_TB",13,623,1,"HN_038","TB_017",85.97,"Z2"],["M25_205","HN_TO_TB",13,653,3,"HN_015","TB_047",81.49,"Z1"],["M25_206","HN_TO_TB",13,671,1,"HN_119","TB_073",82.55,"Z1"],["M25_207","TB_TO_HN",13,684,1,"TB_069","HN_078",87.11,"Z2"],["M25_208","HN_TO_TB",13,708,1,"HN_012","TB_050",73.64,"Z1"],["M25_209","TB_TO_HN",14,485,2,"TB_098","HN_141",95.78,"Z2"],["M25_210","HN_TO_TB",14,488,1,"HN_098","TB_007",81.94,"Z1"],["M25_211","HN_TO_TB",14,490,2,"HN_066","TB_062",85.69,"Z3"],["M25_212","HN_TO_TB",14,505,1,"HN_033","TB_019",82.94,"Z1"],["M25_213","HN_TO_TB",14,528,1,"HN_089","TB_080",86.76,"Z3"],["M25_214","HN_TO_TB",14,534,1,"HN_145","TB_039",83.4,"Z2"],["M25_215","TB_TO_HN",14,536,2,"TB_022","HN_054",97.14,"Z2"],["M25_216","HN_TO_TB",14,571,2,"HN_131","TB_038",89.97,"Z2"],["M25_217","HN_TO_TB",14,587,1,"HN_133","TB_022",88.93,"Z3"],["M25_218","TB_TO_HN",14,588,2,"TB_022","HN_034",76.45,"Z1"],["M25_219","HN_TO_TB",14,593,2,"HN_090","TB_056",84.07,"Z1"],["M25_220","HN_TO_TB",14,593,1,"HN_081","TB_013",85.08,"Z1"],["M25_221","HN_TO_TB",14,605,1,"HN_076","TB_041",90.28,"Z3"],["M25_222","HN_TO_TB",14,614,1,"HN_003","TB_031",83.09,"Z1"],["M25_223","TB_TO_HN",14,617,1,"TB_026","HN_140",94.37,"Z2"],["M25_224","HN_TO_TB",14,659,1,"HN_130","TB_022",76.09,"Z1"],["M25_225","HN_TO_TB",14,661,1,"HN_107","TB_080",84.7,"Z3"],["M25_226","TB_TO_HN",14,679,1,"TB_042","HN_129",98.2,"Z1"],["M25_227","TB_TO_HN",14,683,1,"TB_033","HN_026",84.94,"Z1"],["M25_228","TB_TO_HN",14,685,1,"TB_005","HN_067",78.74,"Z1"],["M25_229","TB_TO_HN",14,693,1,"TB_094","HN_018",106.08,"Z2"],["M25_230","HN_TO_TB",14,705,1,"HN_055","TB_067",103.56,"Z2"],["M25_231","TB_TO_HN",14,712,1,"TB_022","HN_129",96.89,"Z1"],["M25_232","TB_TO_HN",14,721,1,"TB_013","HN_056",81.1,"Z1"],["M25_233","TB_TO_HN",14,738,1,"TB_096","HN_072",85.37,"Z3"],["M25_234","HN_TO_TB",14,752,2,"HN_012","TB_028",75.23,"Z1"],["M25_235","HN_TO_TB",14,753,1,"HN_048","TB_065",97.33,"Z3"],["M25_236","HN_TO_TB",14,765,1,"HN_039","TB_092",100.63,"Z2"],["M25_237","TB_TO_HN",14,767,1,"TB_024","HN_028",79.73,"Z3"],["M25_238","HN_TO_TB",14,774,1,"HN_122","TB_098",89.1,"Z1"],["M25_239","HN_TO_TB",15,544,1,"HN_147","TB_077",81.83,"Z3"],["M25_240","TB_TO_HN",15,551,2,"TB_093","HN_085",84.25,"Z1"],["M25_241","HN_TO_TB",15,551,1,"HN_093","TB_020",79.94,"Z1"],["M25_242","HN_TO_TB",15,572,1,"HN_017","TB_091",90.41,"Z2"],["M25_243","HN_TO_TB",15,585,1,"HN_060","TB_023",96.55,"Z2"],["M25_244","HN_TO_TB",15,598,1,"HN_013","TB_029",90.72,"Z1"],["M25_245","HN_TO_TB",15,604,1,"HN_050","TB_081",84.95,"Z2"],["M25_246","HN_TO_TB",15,617,2,"HN_138","TB_061",83.45,"Z1"],["M25_247","HN_TO_TB",15,642,1,"HN_122","TB_090",89.52,"Z1"],["M25_248","TB_TO_HN",15,648,1,"TB_075","HN_083",78.5,"Z1"],["M25_249","HN_TO_TB",15,651,1,"HN_012","TB_087",82.33,"Z1"],["M25_250","HN_TO_TB",15,652,1,"HN_116","TB_026",91.8,"Z3"],["M25_251","TB_TO_HN",15,664,1,"TB_090","HN_051",82.66,"Z2"],["M25_252","HN_TO_TB",15,665,1,"HN_138","TB_024",88.06,"Z1"],["M25_253","HN_TO_TB",15,665,1,"HN_116","TB_046",87.97,"Z3"],["M25_254","HN_TO_TB",15,678,1,"HN_050","TB_064",84.22,"Z2"],["M25_255","HN_TO_TB",15,690,1,"HN_032","TB_015",85.76,"Z3"],["M25_256","HN_TO_TB",15,690,2,"HN_092","TB_044",88.54,"Z3"],["M25_257","HN_TO_TB",15,691,1,"HN_072","TB_010",83.36,"Z3"],["M25_258","TB_TO_HN",15,695,2,"TB_075","HN_056",82.12,"Z1"],["M25_259","TB_TO_HN",15,708,2,"TB_088","HN_065",92.36,"Z2"],["M25_260","TB_TO_HN",15,719,1,"TB_065","HN_097",100.32,"Z2"],["M25_261","HN_TO_TB",15,722,1,"HN_079","TB_092",82.41,"Z3"],["M25_262","HN_TO_TB",15,773,1,"HN_107","TB_090",84.41,"Z3"],["M25_263","HN_TO_TB",15,785,1,"HN_059","TB_013",90.27,"Z3"],["M25_264","HN_TO_TB",15,785,1,"HN_062","TB_038",90.19,"Z1"],["M25_265","TB_TO_HN",15,788,2,"TB_024","HN_101",81.39,"Z3"],["M25_266","TB_TO_HN",16,620,1,"TB_034","HN_004",94.08,"Z2"],["M25_267","TB_TO_HN",16,625,1,"TB_076","HN_064",85.59,"Z3"],["M25_268","TB_TO_HN",16,628,1,"TB_032","HN_022",83.47,"Z3"],["M25_269","HN_TO_TB",16,630,1,"HN_050","TB_055",84.03,"Z2"],["M25_270","HN_TO_TB",16,637,1,"HN_090","TB_023",79.7,"Z1"],["M25_271","TB_TO_HN",16,652,1,"TB_095","HN_014",94.66,"Z2"],["M25_272","HN_TO_TB",16,681,1,"HN_079","TB_076",81.66,"Z3"],["M25_273","HN_TO_TB",16,701,1,"HN_067","TB_009",82.26,"Z1"],["M25_274","HN_TO_TB",16,709,1,"HN_125","TB_044",82.14,"Z1"],["M25_275","HN_TO_TB",16,713,1,"HN_111","TB_004",74.32,"Z1"],["M25_276","HN_TO_TB",16,727,2,"HN_015","TB_047",81.49,"Z1"],["M25_277","TB_TO_HN",16,731,1,"TB_043","HN_106",76.32,"Z1"],["M25_278","HN_TO_TB",16,735,1,"HN_105","TB_091",81.4,"Z1"],["M25_279","TB_TO_HN",16,749,1,"TB_040","HN_014",93.27,"Z2"],["M25_280","HN_TO_TB",16,763,1,"HN_129","TB_026",96.45,"Z1"],["M25_281","HN_TO_TB",16,770,1,"HN_083","TB_085",79.62,"Z1"],["M25_282","HN_TO_TB",16,772,1,"HN_035","TB_034",70.43,"Z1"],["M25_283","HN_TO_TB",16,774,2,"HN_005","TB_052",99.4,"Z2"],["M25_284","TB_TO_HN",16,774,1,"TB_079","HN_099",82.26,"Z3"],["M25_285","HN_TO_TB",16,798,1,"HN_050","TB_067",86.56,"Z2"],["M25_286","TB_TO_HN",16,823,2,"TB_009","HN_115",87.84,"Z2"],["M25_287","HN_TO_TB",16,842,1,"HN_133","TB_073",88.49,"Z3"],["M25_288","HN_TO_TB",16,869,3,"HN_071","TB_028",90.33,"Z3"],["M25_289","TB_TO_HN",17,663,2,"TB_079","HN_075",85.09,"Z2"],["M25_290","HN_TO_TB",17,667,1,"HN_029","TB_018",84.48,"Z1"],["M25_291","TB_TO_HN",17,679,2,"TB_039","HN_030",82.52,"Z1"],["M25_292","HN_TO_TB",17,731,1,"HN_090","TB_021",75.51,"Z1"],["M25_293","TB_TO_HN",17,733,1,"TB_027","HN_037",87.59,"Z2"],["M25_294","HN_TO_TB",17,747,1,"HN_043","TB_071",86.37,"Z3"],["M25_295","HN_TO_TB",17,747,1,"HN_140","TB_034",91.62,"Z2"],["M25_296","HN_TO_TB",17,759,1,"HN_010","TB_095",86.87,"Z2"],["M25_297","HN_TO_TB",17,773,1,"HN_118","TB_039",77.91,"Z1"],["M25_298","TB_TO_HN",17,798,1,"TB_081","HN_097",96.83,"Z2"],["M25_299","HN_TO_TB",17,809,1,"HN_144","TB_025",87.59,"Z3"],["M25_300","HN_TO_TB",17,821,1,"HN_051","TB_017",82.85,"Z2"],["M25_301","TB_TO_HN",17,830,1,"TB_089","HN_061",97.19,"Z2"],["M25_302","HN_TO_TB",17,837,3,"HN_053","TB_076",90.96,"Z2"],["M25_303","HN_TO_TB",17,852,1,"HN_119","TB_021",81.63,"Z1"],["M25_304","TB_TO_HN",17,902,2,"TB_091","HN_128",80.68,"Z1"],["M25_305","HN_TO_TB",17,903,1,"HN_101","TB_012",89.18,"Z3"],["M25_306","TB_TO_HN",17,907,1,"TB_026","HN_111",78.22,"Z1"],["M25_307","HN_TO_TB",17,914,1,"HN_091","TB_009",82.81,"Z1"],["M25_308","HN_TO_TB",17,931,1,"HN_148","TB_083",83.47,"Z1"],["M25_309","HN_TO_TB",17,931,1,"HN_052","TB_069",77.44,"Z1"],["M25_310","HN_TO_TB",17,939,1,"HN_110","TB_070",83.16,"Z1"],["M25_311","HN_TO_TB",17,941,1,"HN_123","TB_008",82.61,"Z1"],["M25_312","TB_TO_HN",17,946,2,"TB_036","HN_124",87.49,"Z2"],["M25_313","HN_TO_TB",17,949,2,"HN_002","TB_014",99.25,"Z3"],["M25_314","TB_TO_HN",17,952,1,"TB_041","HN_087",84.15,"Z1"],["M25_315","TB_TO_HN",18,725,1,"TB_042","HN_054",95.36,"Z2"],["M25_316","HN_TO_TB",18,736,1,"HN_053","TB_045",87.76,"Z2"],["M25_317","HN_TO_TB",18,746,1,"HN_065","TB_083",91.43,"Z2"],["M25_318","HN_TO_TB",18,749,2,"HN_065","TB_010",89.34,"Z2"],["M25_319","HN_TO_TB",18,750,2,"HN_139","TB_029",92.41,"Z2"],["M25_320","HN_TO_TB",18,755,1,"HN_094","TB_013",90.05,"Z3"],["M25_321","HN_TO_TB",18,757,1,"HN_141","TB_042",88.49,"Z2"],["M25_322","HN_TO_TB",18,765,1,"HN_090","TB_034",71.79,"Z1"],["M25_323","HN_TO_TB",18,767,1,"HN_137","TB_047",93.76,"Z2"],["M25_324","TB_TO_HN",18,793,1,"TB_063","HN_060",90.96,"Z2"],["M25_325","HN_TO_TB",18,825,3,"HN_044","TB_029",83.54,"Z1"],["M25_326","HN_TO_TB",18,833,2,"HN_059","TB_098",95.76,"Z3"],["M25_327","TB_TO_HN",18,843,1,"TB_010","HN_016",84.49,"Z3"],["M25_328","HN_TO_TB",18,856,1,"HN_114","TB_027",80.02,"Z1"],["M25_329","HN_TO_TB",18,867,1,"HN_030","TB_100",88.33,"Z1"],["M25_330","TB_TO_HN",18,877,2,"TB_010","HN_086",77.93,"Z1"],["M25_331","HN_TO_TB",18,920,1,"HN_006","TB_073",84.89,"Z3"],["M25_332","TB_TO_HN",18,930,1,"TB_088","HN_115",86.62,"Z2"],["M25_333","HN_TO_TB",18,939,2,"HN_010","TB_059",93.36,"Z2"],["M25_334","HN_TO_TB",18,952,1,"HN_124","TB_027",81.73,"Z2"],["M25_335","HN_TO_TB",18,956,1,"HN_140","TB_053",95.51,"Z2"],["M25_336","HN_TO_TB",18,972,1,"HN_101","TB_098",93.38,"Z3"],["M25_337","HN_TO_TB",18,1008,1,"HN_024","TB_071",78.78,"Z1"],["M25_338","HN_TO_TB",19,799,1,"HN_102","TB_024",80.64,"Z1"],["M25_339","HN_TO_TB",19,810,1,"HN_041","TB_021",95.85,"Z2"],["M25_340","HN_TO_TB",19,818,1,"HN_012","TB_098",83.88,"Z1"],["M25_341","HN_TO_TB",19,818,1,"HN_077","TB_003",84.42,"Z1"],["M25_342","TB_TO_HN",19,819,1,"TB_051","HN_018",95.63,"Z2"],["M25_343","TB_TO_HN",19,821,1,"TB_077","HN_063",74.53,"Z1"],["M25_344","HN_TO_TB",19,825,1,"HN_018","TB_078",96.88,"Z2"],["M25_345","HN_TO_TB",19,844,1,"HN_059","TB_096",88.22,"Z3"],["M25_346","HN_TO_TB",19,866,1,"HN_009","TB_056",84.83,"Z1"],["M25_347","TB_TO_HN",19,869,1,"TB_021","HN_031",90.37,"Z2"],["M25_348","HN_TO_TB",19,888,1,"HN_042","TB_054",93.14,"Z3"],["M25_349","HN_TO_TB",19,889,1,"HN_034","TB_051",78.84,"Z1"],["M25_350","HN_TO_TB",19,912,1,"HN_067","TB_067",80.42,"Z1"],["M25_351","HN_TO_TB",19,951,1,"HN_067","TB_083",81.89,"Z1"],["M25_352","HN_TO_TB",19,955,1,"HN_025","TB_020",79.5,"Z3"],["M25_353","HN_TO_TB",19,991,1,"HN_095","TB_062",83.64,"Z3"],["M25_354","HN_TO_TB",19,1014,2,"HN_054","TB_092",97.16,"Z2"],["M25_355","HN_TO_TB",19,1031,1,"HN_095","TB_077",79.15,"Z3"],["M25_356","HN_TO_TB",19,1033,1,"HN_126","TB_082",82.01,"Z1"],["M25_357","HN_TO_TB",19,1038,1,"HN_009","TB_027",72.03,"Z1"],["M25_358","HN_TO_TB",19,1040,1,"HN_036","TB_091",90.13,"Z3"],["M25_359","TB_TO_HN",19,1066,2,"TB_004","HN_016",87.11,"Z3"]],"LOW_X25":[["L25_001","HN_TO_TB",4,0,1,"HN_022","TB_023",86.53,"Z3"],["L25_002","HN_TO_TB",4,0,1,"HN_079","TB_028",76.97,"Z3"],["L25_003","TB_TO_HN",4,0,2,"TB_071","HN_136",88.81,"Z3"],["L25_004","HN_TO_TB",4,0,1,"HN_138","TB_045",80.77,"Z1"],["L25_005","TB_TO_HN",4,0,1,"TB_035","HN_003",89.63,"Z1"],["L25_006","TB_TO_HN",4,23,2,"TB_064","HN_018",99.36,"Z2"],["L25_007","TB_TO_HN",4,37,1,"TB_069","HN_011",77.29,"Z1"],["L25_008","TB_TO_HN",4,59,1,"TB_083","HN_008",86.33,"Z1"],["L25_009","HN_TO_TB",4,77,1,"HN_084","TB_029",89.87,"Z2"],["L25_010","TB_TO_HN",4,87,1,"TB_018","HN_015",87.46,"Z1"],["L25_011","TB_TO_HN",4,92,3,"TB_073","HN_138",86.76,"Z1"],["L25_012","TB_TO_HN",4,100,3,"TB_088","HN_033",78.12,"Z1"],["L25_013","HN_TO_TB",5,0,1,"HN_090","TB_094",78.67,"Z1"],["L25_014","TB_TO_HN",5,0,2,"TB_071","HN_005",90.97,"Z2"],["L25_015","TB_TO_HN",5,21,1,"TB_097","HN_056",81.64,"Z1"],["L25_016","TB_TO_HN",5,94,1,"TB_017","HN_030",82.0,"Z1"],["L25_017","TB_TO_HN",5,122,1,"TB_071","HN_082",79.63,"Z1"],["L25_018","HN_TO_TB",6,7,1,"HN_128","TB_009",80.01,"Z1"],["L25_019","TB_TO_HN",6,44,3,"TB_032","HN_120",94.1,"Z2"],["L25_020","TB_TO_HN",6,59,2,"TB_024","HN_032",76.88,"Z3"],["L25_021","TB_TO_HN",6,60,1,"TB_094","HN_063",84.06,"Z1"],["L25_022","HN_TO_TB",6,62,2,"HN_043","TB_073",88.09,"Z3"],["L25_023","TB_TO_HN",6,75,1,"TB_036","HN_064",85.26,"Z3"],["L25_024","TB_TO_HN",6,81,1,"TB_073","HN_032",83.11,"Z3"],["L25_025","TB_TO_HN",6,96,1,"TB_050","HN_006",81.38,"Z3"],["L25_026","TB_TO_HN",6,104,1,"TB_036","HN_125",85.1,"Z1"],["L25_027","TB_TO_HN",6,104,1,"TB_073","HN_099",83.89,"Z3"],["L25_028","TB_TO_HN",6,112,1,"TB_074","HN_068",84.91,"Z1"],["L25_029","TB_TO_HN",6,142,2,"TB_001","HN_132",88.7,"Z2"],["L25_030","TB_TO_HN",6,150,1,"TB_071","HN_082",79.63,"Z1"],["L25_031","HN_TO_TB",6,164,1,"HN_027","TB_091",81.21,"Z1"],["L25_032","TB_TO_HN",6,250,1,"TB_063","HN_029",76.72,"Z1"],["L25_033","TB_TO_HN",6,264,1,"TB_008","HN_040",93.97,"Z2"],["L25_034","TB_TO_HN",7,75,2,"TB_053","HN_144",84.83,"Z3"],["L25_035","HN_TO_TB",7,75,1,"HN_031","TB_047",89.49,"Z2"],["L25_036","HN_TO_TB",7,135,1,"HN_108","TB_017",82.58,"Z3"],["L25_037","TB_TO_HN",7,137,1,"TB_031","HN_096",77.35,"Z1"],["L25_038","HN_TO_TB",7,150,1,"HN_036","TB_067",91.34,"Z3"],["L25_039","TB_TO_HN",7,226,1,"TB_095","HN_079",79.58,"Z3"],["L25_040","TB_TO_HN",7,232,1,"TB_099","HN_091",78.83,"Z1"],["L25_041","TB_TO_HN",7,247,1,"TB_056","HN_015",86.27,"Z1"],["L25_042","TB_TO_HN",7,251,1,"TB_098","HN_139",99.76,"Z2"],["L25_043","TB_TO_HN",7,308,1,"TB_089","HN_045",84.81,"Z1"],["L25_044","TB_TO_HN",7,322,1,"TB_019","HN_103",90.14,"Z2"],["L25_045","TB_TO_HN",7,324,1,"TB_066","HN_124",82.17,"Z2"],["L25_046","HN_TO_TB",7,325,1,"HN_147","TB_029",84.06,"Z3"],["L25_047","TB_TO_HN",8,194,1,"TB_016","HN_118",76.93,"Z1"],["L25_048","HN_TO_TB",8,230,2,"HN_092","TB_037",89.64,"Z3"],["L25_049","HN_TO_TB",8,238,1,"HN_005","TB_066",89.56,"Z2"],["L25_050","HN_TO_TB",8,243,1,"HN_120","TB_014",100.49,"Z2"],["L25_051","TB_TO_HN",8,246,1,"TB_047","HN_085",81.03,"Z1"],["L25_052","TB_TO_HN",8,262,1,"TB_098","HN_089",96.13,"Z3"],["L25_053","TB_TO_HN",8,265,1,"TB_006","HN_098",78.8,"Z1"],["L25_054","TB_TO_HN",8,269,1,"TB_023","HN_078",91.14,"Z2"],["L25_055","TB_TO_HN",8,270,1,"TB_068","HN_141",89.41,"Z2"],["L25_056","HN_TO_TB",8,275,1,"HN_111","TB_082",79.37,"Z1"],["L25_057","HN_TO_TB",8,296,1,"HN_021","TB_014",97.31,"Z1"],["L25_058","HN_TO_TB",8,303,1,"HN_094","TB_009",88.3,"Z3"],["L25_059","HN_TO_TB",8,309,1,"HN_002","TB_098",99.35,"Z3"],["L25_060","HN_TO_TB",8,331,2,"HN_051","TB_007",85.65,"Z2"],["L25_061","TB_TO_HN",8,338,1,"TB_024","HN_004",88.41,"Z2"],["L25_062","TB_TO_HN",8,339,1,"TB_068","HN_080",77.18,"Z1"],["L25_063","HN_TO_TB",8,346,2,"HN_134","TB_099",79.52,"Z1"],["L25_064","TB_TO_HN",8,408,1,"TB_061","HN_012",74.09,"Z1"],["L25_065","HN_TO_TB",8,412,1,"HN_134","TB_075",81.4,"Z1"],["L25_066","HN_TO_TB",9,184,1,"HN_141","TB_052",94.93,"Z2"],["L25_067","TB_TO_HN",9,188,1,"TB_027","HN_033",76.13,"Z1"],["L25_068","HN_TO_TB",9,241,2,"HN_017","TB_004",87.85,"Z2"],["L25_069","TB_TO_HN",9,302,1,"TB_038","HN_101",82.83,"Z3"],["L25_070","TB_TO_HN",9,331,1,"TB_053","HN_078",92.86,"Z2"],["L25_071","TB_TO_HN",9,440,1,"TB_070","HN_072",83.51,"Z3"],["L25_072","TB_TO_HN",9,459,1,"TB_010","HN_081",82.28,"Z1"],["L25_073","TB_TO_HN",9,466,1,"TB_034","HN_051",84.28,"Z2"],["L25_074","TB_TO_HN",9,467,2,"TB_079","HN_060",87.99,"Z2"],["L25_075","TB_TO_HN",9,469,2,"TB_023","HN_030",86.38,"Z1"],["L25_076","TB_TO_HN",10,329,3,"TB_056","HN_139",93.6,"Z2"],["L25_077","TB_TO_HN",10,339,1,"TB_066","HN_069",81.26,"Z3"],["L25_078","HN_TO_TB",10,354,1,"HN_136","TB_092",93.52,"Z3"],["L25_079","HN_TO_TB",10,372,1,"HN_086","TB_068",75.91,"Z1"],["L25_080","HN_TO_TB",10,380,1,"HN_091","TB_061",80.1,"Z1"],["L25_081","HN_TO_TB",10,404,1,"HN_099","TB_094",89.15,"Z3"],["L25_082","TB_TO_HN",10,423,1,"TB_051","HN_124",82.34,"Z2"],["L25_083","HN_TO_TB",10,429,1,"HN_009","TB_092",77.02,"Z1"],["L25_084","HN_TO_TB",10,431,1,"HN_062","TB_001",88.55,"Z1"],["L25_085","TB_TO_HN",10,436,2,"TB_026","HN_071",94.42,"Z3"],["L25_086","HN_TO_TB",10,465,1,"HN_048","TB_028",92.09,"Z3"],["L25_087","HN_TO_TB",10,489,1,"HN_029","TB_078",79.32,"Z1"],["L25_088","HN_TO_TB",10,506,1,"HN_018","TB_062",100.99,"Z2"],["L25_089","HN_TO_TB",10,522,3,"HN_037","TB_022",89.17,"Z2"],["L25_090","HN_TO_TB",10,525,1,"HN_039","TB_097",95.74,"Z2"],["L25_091","HN_TO_TB",11,303,2,"HN_005","TB_026",93.23,"Z2"],["L25_092","HN_TO_TB",11,330,1,"HN_038","TB_096",87.32,"Z2"],["L25_093","HN_TO_TB",11,341,1,"HN_052","TB_018",76.73,"Z1"],["L25_094","HN_TO_TB",11,347,2,"HN_029","TB_047",80.73,"Z1"],["L25_095","HN_TO_TB",11,415,1,"HN_113","TB_052",89.07,"Z1"],["L25_096","HN_TO_TB",11,425,1,"HN_082","TB_097",80.48,"Z1"],["L25_097","HN_TO_TB",11,458,1,"HN_005","TB_070",90.3,"Z2"],["L25_098","HN_TO_TB",11,463,1,"HN_121","TB_009",94.23,"Z3"],["L25_099","HN_TO_TB",11,487,2,"HN_028","TB_026",86.27,"Z3"],["L25_100","TB_TO_HN",11,492,1,"TB_098","HN_102",81.69,"Z1"],["L25_101","TB_TO_HN",11,503,3,"TB_003","HN_112",86.66,"Z1"],["L25_102","HN_TO_TB",11,543,1,"HN_045","TB_078",81.41,"Z1"],["L25_103","TB_TO_HN",11,557,2,"TB_027","HN_064",82.15,"Z3"],["L25_104","HN_TO_TB",11,566,1,"HN_062","TB_050",91.73,"Z1"],["L25_105","TB_TO_HN",11,583,1,"TB_021","HN_092",87.94,"Z3"],["L25_106","TB_TO_HN",12,367,1,"TB_004","HN_021",86.97,"Z1"],["L25_107","TB_TO_HN",12,387,1,"TB_067","HN_128",78.85,"Z1"],["L25_108","TB_TO_HN",12,408,1,"TB_050","HN_047",70.96,"Z1"],["L25_109","HN_TO_TB",12,413,1,"HN_018","TB_093",97.8,"Z2"],["L25_110","HN_TO_TB",12,456,1,"HN_083","TB_002",79.6,"Z1"],["L25_111","HN_TO_TB",12,511,3,"HN_030","TB_072",87.81,"Z1"],["L25_112","HN_TO_TB",12,568,2,"HN_141","TB_092",91.39,"Z2"],["L25_113","TB_TO_HN",12,586,1,"TB_014","HN_036",95.09,"Z3"],["L25_114","HN_TO_TB",12,589,1,"HN_028","TB_072",88.99,"Z3"],["L25_115","HN_TO_TB",12,631,3,"HN_022","TB_063",81.22,"Z3"],["L25_116","HN_TO_TB",12,638,1,"HN_017","TB_036",90.83,"Z2"],["L25_117","TB_TO_HN",12,641,2,"TB_066","HN_038",85.02,"Z2"],["L25_118","TB_TO_HN",12,646,1,"TB_069","HN_144",79.08,"Z3"],["L25_119","TB_TO_HN",12,654,1,"TB_048","HN_140",92.05,"Z2"],["L25_120","HN_TO_TB",13,455,2,"HN_032","TB_021",82.76,"Z3"],["L25_121","HN_TO_TB",13,472,1,"HN_079","TB_081",80.41,"Z3"],["L25_122","HN_TO_TB",13,487,1,"HN_027","TB_047",76.64,"Z1"],["L25_123","HN_TO_TB",13,506,1,"HN_046","TB_064",84.14,"Z1"],["L25_124","HN_TO_TB",13,508,1,"HN_043","TB_081",88.64,"Z3"],["L25_125","HN_TO_TB",13,521,1,"HN_025","TB_060",81.9,"Z3"],["L25_126","TB_TO_HN",13,525,1,"TB_047","HN_077",79.53,"Z1"],["L25_127","TB_TO_HN",13,543,1,"TB_041","HN_136",88.37,"Z3"],["L25_128","HN_TO_TB",13,546,1,"HN_070","TB_079",89.67,"Z2"],["L25_129","HN_TO_TB",13,595,2,"HN_080","TB_008",78.99,"Z1"],["L25_130","HN_TO_TB",13,609,2,"HN_013","TB_028",90.88,"Z1"],["L25_131","TB_TO_HN",13,620,1,"TB_086","HN_061",100.32,"Z2"],["L25_132","TB_TO_HN",13,643,2,"TB_048","HN_006",85.89,"Z3"],["L25_133","HN_TO_TB",13,645,1,"HN_041","TB_056",97.95,"Z2"],["L25_134","HN_TO_TB",13,673,1,"HN_009","TB_096",73.04,"Z1"],["L25_135","TB_TO_HN",13,713,1,"TB_099","HN_083",74.69,"Z1"],["L25_136","HN_TO_TB",14,483,1,"HN_016","TB_059",92.78,"Z3"],["L25_137","HN_TO_TB",14,497,1,"HN_096","TB_053",80.22,"Z1"],["L25_138","TB_TO_HN",14,516,1,"TB_069","HN_103",88.15,"Z2"],["L25_139","HN_TO_TB",14,550,1,"HN_074","TB_096",86.13,"Z3"],["L25_140","TB_TO_HN",14,559,2,"TB_008","HN_119",81.64,"Z1"],["L25_141","TB_TO_HN",14,583,1,"TB_082","HN_039",97.85,"Z2"],["L25_142","HN_TO_TB",14,590,1,"HN_031","TB_008",90.16,"Z2"],["L25_143","HN_TO_TB",14,607,2,"HN_031","TB_056",91.15,"Z2"],["L25_144","HN_TO_TB",14,612,3,"HN_087","TB_016",79.24,"Z1"],["L25_145","HN_TO_TB",14,622,1,"HN_061","TB_032",90.32,"Z2"],["L25_146","HN_TO_TB",14,630,1,"HN_077","TB_037",83.26,"Z1"],["L25_147","HN_TO_TB",14,630,1,"HN_031","TB_029",89.65,"Z2"],["L25_148","HN_TO_TB",14,661,1,"HN_010","TB_004",87.2,"Z2"],["L25_149","HN_TO_TB",14,667,1,"HN_045","TB_072",81.43,"Z1"],["L25_150","HN_TO_TB",14,668,3,"HN_056","TB_091",81.64,"Z1"],["L25_151","TB_TO_HN",14,695,1,"TB_027","HN_055",99.24,"Z2"],["L25_152","HN_TO_TB",14,729,1,"HN_074","TB_056",89.09,"Z3"],["L25_153","HN_TO_TB",14,731,1,"HN_048","TB_018",98.25,"Z3"],["L25_154","HN_TO_TB",14,767,2,"HN_097","TB_002",96.17,"Z2"],["L25_155","HN_TO_TB",15,569,1,"HN_064","TB_076",85.83,"Z3"],["L25_156","HN_TO_TB",15,576,1,"HN_141","TB_089",92.86,"Z2"],["L25_157","HN_TO_TB",15,580,1,"HN_068","TB_009",84.31,"Z1"],["L25_158","TB_TO_HN",15,590,1,"TB_061","HN_016",84.27,"Z3"],["L25_159","HN_TO_TB",15,598,2,"HN_148","TB_088",80.44,"Z1"],["L25_160","HN_TO_TB",15,617,3,"HN_141","TB_078",86.65,"Z2"],["L25_161","HN_TO_TB",15,623,3,"HN_091","TB_011",84.12,"Z1"],["L25_162","HN_TO_TB",15,629,1,"HN_026","TB_071",82.29,"Z1"],["L25_163","TB_TO_HN",15,651,2,"TB_012","HN_034",77.28,"Z1"],["L25_164","HN_TO_TB",15,656,2,"HN_103","TB_061",86.96,"Z2"],["L25_165","TB_TO_HN",15,672,1,"TB_020","HN_063",75.36,"Z1"],["L25_166","HN_TO_TB",15,673,2,"HN_114","TB_055",82.34,"Z1"],["L25_167","TB_TO_HN",15,689,2,"TB_003","HN_108",88.03,"Z3"],["L25_168","TB_TO_HN",15,694,2,"TB_089","HN_140",97.7,"Z2"],["L25_169","HN_TO_TB",15,697,2,"HN_023","TB_092",94.5,"Z3"],["L25_170","TB_TO_HN",15,737,3,"TB_003","HN_025",84.39,"Z3"],["L25_171","HN_TO_TB",15,738,1,"HN_002","TB_094",98.55,"Z3"],["L25_172","TB_TO_HN",15,742,1,"TB_012","HN_075",91.96,"Z2"],["L25_173","TB_TO_HN",15,766,1,"TB_008","HN_035",74.1,"Z1"],["L25_174","HN_TO_TB",15,788,1,"HN_116","TB_010",87.25,"Z3"],["L25_175","HN_TO_TB",15,794,1,"HN_085","TB_060",82.72,"Z1"],["L25_176","HN_TO_TB",15,811,1,"HN_017","TB_079",87.02,"Z2"],["L25_177","HN_TO_TB",15,818,1,"HN_015","TB_005",82.56,"Z1"],["L25_178","TB_TO_HN",15,821,1,"TB_005","HN_054",95.49,"Z2"],["L25_179","HN_TO_TB",16,608,1,"HN_039","TB_007",97.19,"Z2"],["L25_180","TB_TO_HN",16,628,1,"TB_060","HN_074",88.55,"Z3"],["L25_181","TB_TO_HN",16,629,1,"TB_057","HN_059",85.87,"Z3"],["L25_182","TB_TO_HN",16,639,1,"TB_086","HN_049",100.33,"Z2"],["L25_183","TB_TO_HN",16,676,1,"TB_052","HN_140",99.89,"Z2"],["L25_184","TB_TO_HN",16,679,1,"TB_087","HN_002",97.97,"Z3"],["L25_185","TB_TO_HN",16,700,1,"TB_048","HN_148",83.17,"Z1"],["L25_186","TB_TO_HN",16,704,1,"TB_060","HN_028",86.89,"Z3"],["L25_187","HN_TO_TB",16,744,2,"HN_069","TB_097",83.34,"Z3"],["L25_188","TB_TO_HN",16,748,1,"TB_075","HN_121",100.24,"Z3"],["L25_189","TB_TO_HN",16,770,1,"TB_097","HN_132",89.77,"Z2"],["L25_190","TB_TO_HN",16,772,1,"TB_034","HN_047",76.53,"Z1"],["L25_191","HN_TO_TB",16,781,1,"HN_107","TB_080",84.7,"Z3"],["L25_192","TB_TO_HN",16,801,1,"TB_054","HN_043",95.13,"Z3"],["L25_193","HN_TO_TB",16,807,1,"HN_106","TB_100",82.74,"Z1"],["L25_194","TB_TO_HN",16,829,1,"TB_026","HN_020",79.05,"Z1"],["L25_195","HN_TO_TB",16,863,1,"HN_095","TB_008",81.89,"Z3"],["L25_196","HN_TO_TB",16,890,1,"HN_006","TB_047",84.41,"Z3"],["L25_197","HN_TO_TB",17,674,1,"HN_083","TB_064",76.68,"Z1"],["L25_198","HN_TO_TB",17,688,2,"HN_053","TB_052",95.26,"Z2"],["L25_199","TB_TO_HN",17,697,1,"TB_031","HN_029",81.77,"Z1"],["L25_200","TB_TO_HN",17,708,1,"TB_095","HN_105",77.77,"Z1"],["L25_201","HN_TO_TB",17,724,1,"HN_037","TB_075",91.33,"Z2"],["L25_202","HN_TO_TB",17,728,1,"HN_094","TB_079",87.33,"Z3"],["L25_203","HN_TO_TB",17,736,1,"HN_142","TB_017",82.44,"Z1"],["L25_204","TB_TO_HN",17,783,1,"TB_097","HN_135",79.71,"Z1"],["L25_205","HN_TO_TB",17,791,1,"HN_047","TB_052",84.88,"Z1"],["L25_206","TB_TO_HN",17,815,1,"TB_075","HN_109",86.19,"Z1"],["L25_207","HN_TO_TB",17,817,1,"HN_100","TB_035",98.96,"Z3"],["L25_208","HN_TO_TB",17,826,2,"HN_056","TB_048",80.09,"Z1"],["L25_209","HN_TO_TB",17,840,3,"HN_142","TB_094",84.81,"Z1"],["L25_210","TB_TO_HN",17,842,2,"TB_085","HN_045",82.31,"Z1"],["L25_211","TB_TO_HN",17,847,1,"TB_013","HN_013",93.07,"Z1"],["L25_212","HN_TO_TB",17,867,1,"HN_110","TB_032",83.31,"Z1"],["L25_213","HN_TO_TB",17,885,1,"HN_075","TB_003",89.22,"Z2"],["L25_214","HN_TO_TB",17,896,1,"HN_080","TB_057",79.26,"Z1"],["L25_215","HN_TO_TB",17,912,2,"HN_136","TB_081",91.51,"Z3"],["L25_216","TB_TO_HN",17,924,1,"TB_069","HN_078",87.11,"Z2"],["L25_217","HN_TO_TB",17,933,1,"HN_023","TB_015",94.03,"Z3"],["L25_218","TB_TO_HN",17,951,2,"TB_025","HN_083",81.2,"Z1"],["L25_219","HN_TO_TB",18,731,1,"HN_126","TB_026",81.72,"Z1"],["L25_220","HN_TO_TB",18,735,1,"HN_048","TB_010",90.36,"Z3"],["L25_221","TB_TO_HN",18,737,2,"TB_066","HN_059",85.36,"Z3"],["L25_222","TB_TO_HN",18,739,2,"TB_015","HN_128",81.56,"Z1"],["L25_223","HN_TO_TB",18,752,1,"HN_017","TB_091",90.41,"Z2"],["L25_224","TB_TO_HN",18,757,3,"TB_031","HN_069",85.21,"Z3"],["L25_225","HN_TO_TB",18,765,1,"HN_123","TB_023",84.91,"Z1"],["L25_226","TB_TO_HN",18,811,1,"TB_083","HN_146",82.39,"Z1"],["L25_227","HN_TO_TB",18,821,1,"HN_054","TB_085",94.37,"Z2"],["L25_228","HN_TO_TB",18,831,1,"HN_012","TB_087",82.33,"Z1"],["L25_229","HN_TO_TB",18,832,1,"HN_116","TB_026",91.8,"Z3"],["L25_230","HN_TO_TB",18,866,2,"HN_120","TB_077",93.03,"Z2"],["L25_231","HN_TO_TB",18,866,1,"HN_003","TB_097",86.39,"Z1"],["L25_232","HN_TO_TB",18,870,1,"HN_032","TB_015",85.76,"Z3"],["L25_233","HN_TO_TB",18,870,2,"HN_092","TB_044",88.54,"Z3"],["L25_234","HN_TO_TB",18,902,1,"HN_079","TB_092",82.41,"Z3"],["L25_235","TB_TO_HN",18,903,1,"TB_011","HN_082",82.98,"Z1"],["L25_236","HN_TO_TB",18,951,1,"HN_037","TB_090",86.58,"Z2"],["L25_237","HN_TO_TB",18,965,1,"HN_059","TB_013",90.27,"Z3"],["L25_238","HN_TO_TB",18,976,2,"HN_100","TB_063",92.28,"Z3"],["L25_239","HN_TO_TB",19,831,1,"HN_070","TB_001",89.72,"Z2"],["L25_240","TB_TO_HN",19,851,2,"TB_077","HN_073",92.64,"Z2"],["L25_241","HN_TO_TB",19,863,1,"HN_131","TB_064",94.22,"Z2"],["L25_242","HN_TO_TB",19,922,1,"HN_112","TB_033",86.3,"Z1"],["L25_243","HN_TO_TB",19,955,1,"HN_023","TB_058",89.02,"Z3"],["L25_244","HN_TO_TB",19,968,1,"HN_056","TB_068",77.87,"Z1"],["L25_245","TB_TO_HN",19,972,1,"TB_099","HN_020",76.43,"Z1"],["L25_246","HN_TO_TB",19,983,1,"HN_124","TB_086",93.07,"Z2"],["L25_247","HN_TO_TB",19,993,2,"HN_007","TB_037",88.59,"Z3"],["L25_248","HN_TO_TB",19,1000,1,"HN_094","TB_025",93.61,"Z3"],["L25_249","HN_TO_TB",19,1016,1,"HN_125","TB_018",83.82,"Z1"],["L25_250","HN_TO_TB",19,1027,1,"HN_093","TB_044",79.42,"Z1"],["L25_251","HN_TO_TB",19,1030,1,"HN_140","TB_058",90.61,"Z2"]],"HIGH_X25":[["H25_001","HN_TO_TB",4,0,1,"HN_071","TB_059",97.75,"Z3"],["H25_002","TB_TO_HN",4,0,1,"TB_094","HN_132",98.96,"Z2"],["H25_003","HN_TO_TB",4,0,1,"HN_082","TB_039",80.95,"Z1"],["H25_004","TB_TO_HN",4,0,1,"TB_092","HN_068",84.46,"Z1"],["H25_005","TB_TO_HN",4,0,1,"TB_071","HN_019",78.69,"Z1"],["H25_006","TB_TO_HN",4,0,1,"TB_008","HN_135",82.57,"Z1"],["H25_007","TB_TO_HN",4,0,1,"TB_082","HN_038",88.54,"Z2"],["H25_008","TB_TO_HN",4,23,2,"TB_064","HN_018",99.36,"Z2"],["H25_009","TB_TO_HN",4,34,1,"TB_017","HN_030",82.0,"Z1"],["H25_010","TB_TO_HN",4,39,2,"TB_066","HN_068",78.97,"Z1"],["H25_011","TB_TO_HN",4,43,1,"TB_067","HN_070",95.05,"Z2"],["H25_012","TB_TO_HN",4,59,1,"TB_098","HN_027",85.45,"Z1"],["H25_013","TB_TO_HN",4,77,1,"TB_056","HN_044",84.24,"Z1"],["H25_014","HN_TO_TB",4,81,2,"HN_120","TB_001",93.81,"Z2"],["H25_015","TB_TO_HN",4,87,1,"TB_060","HN_100",97.4,"Z3"],["H25_016","TB_TO_HN",4,92,3,"TB_073","HN_138",86.76,"Z1"],["H25_017","TB_TO_HN",4,95,1,"TB_010","HN_065",89.94,"Z2"],["H25_018","HN_TO_TB",4,108,1,"HN_040","TB_043",91.3,"Z2"],["H25_019","TB_TO_HN",4,109,1,"TB_034","HN_022",84.45,"Z3"],["H25_020","TB_TO_HN",4,142,2,"TB_051","HN_051",81.19,"Z2"],["H25_021","HN_TO_TB",4,151,1,"HN_053","TB_063",84.51,"Z2"],["H25_022","HN_TO_TB",4,152,1,"HN_062","TB_032",90.53,"Z1"],["H25_023","TB_TO_HN",5,0,2,"TB_010","HN_067",79.17,"Z1"],["H25_024","HN_TO_TB",5,0,1,"HN_046","TB_012",84.02,"Z1"],["H25_025","TB_TO_HN",5,0,1,"TB_090","HN_012",75.63,"Z1"],["H25_026","TB_TO_HN",5,0,1,"TB_014","HN_124",91.81,"Z2"],["H25_027","HN_TO_TB",5,0,1,"HN_004","TB_011",93.42,"Z2"],["H25_028","TB_TO_HN",5,14,2,"TB_085","HN_054",94.39,"Z2"],["H25_029","TB_TO_HN",5,28,1,"TB_026","HN_054",96.59,"Z2"],["H25_030","HN_TO_TB",5,38,1,"HN_139","TB_034",90.81,"Z2"],["H25_031","TB_TO_HN",5,52,2,"TB_096","HN_145",84.8,"Z2"],["H25_032","TB_TO_HN",5,52,1,"TB_036","HN_051",86.34,"Z2"],["H25_033","TB_TO_HN",5,68,1,"TB_074","HN_058",80.81,"Z1"],["H25_034","TB_TO_HN",5,81,1,"TB_020","HN_117",87.42,"Z2"],["H25_035","TB_TO_HN",5,82,2,"TB_019","HN_132",93.79,"Z2"],["H25_036","TB_TO_HN",5,127,1,"TB_056","HN_015",86.27,"Z1"],["H25_037","TB_TO_HN",5,128,1,"TB_049","HN_138",85.59,"Z1"],["H25_038","TB_TO_HN",5,146,1,"TB_073","HN_075",86.72,"Z2"],["H25_039","TB_TO_HN",5,152,1,"TB_003","HN_147",87.4,"Z3"],["H25_040","TB_TO_HN",5,155,1,"TB_011","HN_143",78.57,"Z1"],["H25_041","HN_TO_TB",5,160,1,"HN_139","TB_036",94.09,"Z2"],["H25_042","TB_TO_HN",5,162,1,"TB_081","HN_123",81.68,"Z1"],["H25_043","TB_TO_HN",5,174,3,"TB_093","HN_008",85.34,"Z1"],["H25_044","TB_TO_HN",5,194,1,"TB_019","HN_047",78.55,"Z1"],["H25_045","TB_TO_HN",5,204,1,"TB_080","HN_110",76.67,"Z1"],["H25_046","TB_TO_HN",5,210,1,"TB_006","HN_074",86.35,"Z3"],["H25_047","TB_TO_HN",5,218,1,"TB_100","HN_072",88.87,"Z3"],["H25_048","TB_TO_HN",5,229,1,"TB_021","HN_032",83.06,"Z3"],["H25_049","HN_TO_TB",6,2,1,"HN_077","TB_005",79.23,"Z1"],["H25_050","TB_TO_HN",6,16,2,"TB_037","HN_095",83.08,"Z3"],["H25_051","TB_TO_HN",6,18,1,"TB_043","HN_035",68.17,"Z1"],["H25_052","TB_TO_HN",6,18,1,"TB_034","HN_044",82.23,"Z1"],["H25_053","TB_TO_HN",6,35,1,"TB_052","HN_150",86.59,"Z3"],["H25_054","TB_TO_HN",6,41,1,"TB_078","HN_048",91.82,"Z3"],["H25_055","TB_TO_HN",6,53,1,"TB_057","HN_122",86.64,"Z1"],["H25_056","HN_TO_TB",6,74,1,"HN_144","TB_090",81.61,"Z3"],["H25_057","TB_TO_HN",6,89,3,"TB_056","HN_139",93.6,"Z2"],["H25_058","TB_TO_HN",6,92,1,"TB_021","HN_125",81.07,"Z1"],["H25_059","TB_TO_HN",6,96,1,"TB_069","HN_078",87.11,"Z2"],["H25_060","TB_TO_HN",6,99,1,"TB_032","HN_069",83.53,"Z3"],["H25_061","TB_TO_HN",6,105,2,"TB_070","HN_100",93.07,"Z3"],["H25_062","TB_TO_HN",6,116,1,"TB_077","HN_043",86.96,"Z3"],["H25_063","HN_TO_TB",6,122,1,"HN_138","TB_005",82.76,"Z1"],["H25_064","HN_TO_TB",6,127,1,"HN_111","TB_058",81.35,"Z1"],["H25_065","TB_TO_HN",6,156,1,"TB_082","HN_020",79.02,"Z1"],["H25_066","TB_TO_HN",6,156,1,"TB_025","HN_053",92.56,"Z2"],["H25_067","HN_TO_TB",6,187,1,"HN_033","TB_066",83.74,"Z1"],["H25_068","TB_TO_HN",6,195,1,"TB_033","HN_091",82.5,"Z1"],["H25_069","TB_TO_HN",6,196,2,"TB_026","HN_071",94.42,"Z3"],["H25_070","TB_TO_HN",6,206,1,"TB_052","HN_075",92.94,"Z2"],["H25_071","TB_TO_HN",6,209,1,"TB_079","HN_113",77.46,"Z1"],["H25_072","HN_TO_TB",6,224,1,"HN_056","TB_097",81.14,"Z1"],["H25_073","TB_TO_HN",6,230,1,"TB_032","HN_040",92.11,"Z2"],["H25_074","TB_TO_HN",6,234,1,"TB_053","HN_039",100.37,"Z2"],["H25_075","TB_TO_HN",6,253,1,"TB_014","HN_061",98.96,"Z2"],["H25_076","TB_TO_HN",6,255,1,"TB_029","HN_129",94.37,"Z1"],["H25_077","TB_TO_HN",6,256,2,"TB_010","HN_072",83.41,"Z3"],["H25_078","HN_TO_TB",6,257,2,"HN_113","TB_026",82.9,"Z1"],["H25_079","HN_TO_TB",6,265,1,"HN_033","TB_014",87.83,"Z1"],["H25_080","TB_TO_HN",6,271,1,"TB_028","HN_064",80.84,"Z3"],["H25_081","TB_TO_HN",6,276,1,"TB_047","HN_134",77.25,"Z1"],["H25_082","HN_TO_TB",6,278,1,"HN_115","TB_027",82.31,"Z2"],["H25_083","TB_TO_HN",6,292,1,"TB_069","HN_077",79.92,"Z1"],["H25_084","TB_TO_HN",7,70,1,"TB_037","HN_082",88.51,"Z1"],["H25_085","TB_TO_HN",7,84,1,"TB_031","HN_122",81.85,"Z1"],["H25_086","HN_TO_TB",7,87,1,"HN_121","TB_009",94.23,"Z3"],["H25_087","TB_TO_HN",7,90,1,"TB_026","HN_144",83.31,"Z3"],["H25_088","TB_TO_HN",7,99,1,"TB_028","HN_101",84.7,"Z3"],["H25_089","TB_TO_HN",7,103,1,"TB_094","HN_131",100.69,"Z2"],["H25_090","HN_TO_TB",7,104,1,"HN_150","TB_036",83.52,"Z3"],["H25_091","TB_TO_HN",7,104,1,"TB_054","HN_065",98.87,"Z2"],["H25_092","TB_TO_HN",7,123,2,"TB_010","HN_113",81.3,"Z1"],["H25_093","HN_TO_TB",7,136,2,"HN_090","TB_061",74.98,"Z1"],["H25_094","TB_TO_HN",7,143,1,"TB_030","HN_028",92.23,"Z3"],["H25_095","TB_TO_HN",7,151,1,"TB_058","HN_019",82.16,"Z1"],["H25_096","HN_TO_TB",7,194,1,"HN_061","TB_033",94.07,"Z2"],["H25_097","TB_TO_HN",7,199,1,"TB_089","HN_005",96.79,"Z2"],["H25_098","TB_TO_HN",7,203,1,"TB_052","HN_012",84.03,"Z1"],["H25_099","HN_TO_TB",7,219,1,"HN_025","TB_001",79.16,"Z3"],["H25_100","TB_TO_HN",7,256,1,"TB_047","HN_027",78.1,"Z1"],["H25_101","TB_TO_HN",7,279,1,"TB_049","HN_118",82.6,"Z1"],["H25_102","TB_TO_HN",7,291,1,"TB_059","HN_106",86.1,"Z1"],["H25_103","TB_TO_HN",7,295,1,"TB_080","HN_029",80.91,"Z1"],["H25_104","HN_TO_TB",7,303,2,"HN_075","TB_059",91.14,"Z2"],["H25_105","HN_TO_TB",7,308,2,"HN_057","TB_027",89.91,"Z2"],["H25_106","TB_TO_HN",7,327,1,"TB_072","HN_024",81.73,"Z1"],["H25_107","HN_TO_TB",7,333,2,"HN_086","TB_073",81.06,"Z1"],["H25_108","HN_TO_TB",7,335,1,"HN_142","TB_059",87.54,"Z1"],["H25_109","TB_TO_HN",7,344,1,"TB_045","HN_121",94.65,"Z3"],["H25_110","TB_TO_HN",7,346,1,"TB_069","HN_144",79.08,"Z3"],["H25_111","HN_TO_TB",7,348,1,"HN_077","TB_065",81.86,"Z1"],["H25_112","TB_TO_HN",8,127,1,"TB_032","HN_016",86.44,"Z3"],["H25_113","TB_TO_HN",8,143,1,"TB_029","HN_060",91.52,"Z2"],["H25_114","HN_TO_TB",8,147,1,"HN_051","TB_085",85.26,"Z2"],["H25_115","HN_TO_TB",8,160,2,"HN_002","TB_095",91.64,"Z3"],["H25_116","TB_TO_HN",8,160,1,"TB_002","HN_124",85.04,"Z2"],["H25_117","HN_TO_TB",8,168,1,"HN_075","TB_031",86.9,"Z2"],["H25_118","TB_TO_HN",8,169,1,"TB_036","HN_074",89.12,"Z3"],["H25_119","HN_TO_TB",8,182,1,"HN_100","TB_040",94.09,"Z3"],["H25_120","TB_TO_HN",8,196,1,"TB_017","HN_148",81.08,"Z1"],["H25_121","TB_TO_HN",8,225,1,"TB_032","HN_134",81.13,"Z1"],["H25_122","TB_TO_HN",8,227,1,"TB_043","HN_018",97.91,"Z2"],["H25_123","HN_TO_TB",8,231,2,"HN_017","TB_023",90.14,"Z2"],["H25_124","TB_TO_HN",8,236,1,"TB_032","HN_032",81.56,"Z3"],["H25_125","TB_TO_HN",8,273,1,"TB_044","HN_051",84.69,"Z2"],["H25_126","TB_TO_HN",8,276,1,"TB_003","HN_100",99.31,"Z3"],["H25_127","HN_TO_TB",8,283,1,"HN_121","TB_009",94.23,"Z3"],["H25_128","TB_TO_HN",8,284,1,"TB_066","HN_141",84.35,"Z2"],["H25_129","TB_TO_HN",8,297,1,"TB_090","HN_064",81.58,"Z3"],["H25_130","TB_TO_HN",8,301,1,"TB_076","HN_068",84.61,"Z1"],["H25_131","HN_TO_TB",8,317,3,"HN_005","TB_017",89.61,"Z2"],["H25_132","HN_TO_TB",8,322,1,"HN_018","TB_050",94.59,"Z2"],["H25_133","TB_TO_HN",8,322,2,"TB_084","HN_020",74.91,"Z1"],["H25_134","TB_TO_HN",8,338,1,"TB_078","HN_036",86.85,"Z3"],["H25_135","TB_TO_HN",8,344,2,"TB_097","HN_100",93.91,"Z3"],["H25_136","HN_TO_TB",8,346,1,"HN_012","TB_024",72.16,"Z1"],["H25_137","HN_TO_TB",8,346,2,"HN_122","TB_080",81.48,"Z1"],["H25_138","HN_TO_TB",8,356,1,"HN_012","TB_019",78.89,"Z1"],["H25_139","TB_TO_HN",8,373,1,"TB_079","HN_027",76.2,"Z1"],["H25_140","HN_TO_TB",8,375,1,"HN_150","TB_055",81.78,"Z3"],["H25_141","TB_TO_HN",8,387,1,"TB_070","HN_004",91.24,"Z2"],["H25_142","HN_TO_TB",8,401,2,"HN_099","TB_025",88.01,"Z3"],["H25_143","TB_TO_HN",8,403,1,"TB_079","HN_057",88.91,"Z2"],["H25_144","HN_TO_TB",8,414,1,"HN_071","TB_093",91.96,"Z3"],["H25_145","TB_TO_HN",9,189,2,"TB_012","HN_142",84.37,"Z1"],["H25_146","TB_TO_HN",9,213,1,"TB_012","HN_022",90.26,"Z3"],["H25_147","HN_TO_TB",9,214,1,"HN_127","TB_049",90.14,"Z3"],["H25_148","HN_TO_TB",9,221,1,"HN_056","TB_019",81.47,"Z1"],["H25_149","TB_TO_HN",9,221,1,"TB_048","HN_009",77.57,"Z1"],["H25_150","HN_TO_TB",9,232,1,"HN_079","TB_081",80.41,"Z3"],["H25_151","TB_TO_HN",9,253,1,"TB_009","HN_071",92.15,"Z3"],["H25_152","HN_TO_TB",9,266,1,"HN_046","TB_064",84.14,"Z1"],["H25_153","HN_TO_TB",9,281,1,"HN_025","TB_060",81.9,"Z3"],["H25_154","TB_TO_HN",9,294,1,"TB_014","HN_002",99.49,"Z3"],["H25_155","HN_TO_TB",9,306,1,"HN_070","TB_079",89.67,"Z2"],["H25_156","TB_TO_HN",9,315,2,"TB_002","HN_010",89.28,"Z2"],["H25_157","HN_TO_TB",9,318,1,"HN_051","TB_074",89.56,"Z2"],["H25_158","HN_TO_TB",9,325,1,"HN_148","TB_023",86.65,"Z1"],["H25_159","TB_TO_HN",9,325,1,"TB_006","HN_141",86.9,"Z2"],["H25_160","HN_TO_TB",9,335,1,"HN_140","TB_075",97.03,"Z2"],["H25_161","HN_TO_TB",9,340,1,"HN_085","TB_091",86.48,"Z1"],["H25_162","TB_TO_HN",9,344,2,"TB_090","HN_026",82.11,"Z1"],["H25_163","TB_TO_HN",9,348,1,"TB_100","HN_017",92.59,"Z2"],["H25_164","TB_TO_HN",9,354,1,"TB_011","HN_140",93.49,"Z2"],["H25_165","HN_TO_TB",9,369,2,"HN_013","TB_028",90.88,"Z1"],["H25_166","HN_TO_TB",9,382,1,"HN_098","TB_067",76.53,"Z1"],["H25_167","TB_TO_HN",9,393,2,"TB_081","HN_112",83.21,"Z1"],["H25_168","TB_TO_HN",9,402,1,"TB_092","HN_104",82.66,"Z1"],["H25_169","TB_TO_HN",9,415,1,"TB_078","HN_078",88.21,"Z2"],["H25_170","HN_TO_TB",9,433,1,"HN_009","TB_096",73.04,"Z1"],["H25_171","HN_TO_TB",9,459,2,"HN_030","TB_020",84.91,"Z1"],["H25_172","HN_TO_TB",9,463,1,"HN_043","TB_033",89.17,"Z3"],["H25_173","HN_TO_TB",9,467,1,"HN_122","TB_100",87.18,"Z1"],["H25_174","TB_TO_HN",10,257,1,"TB_064","HN_079",80.27,"Z3"],["H25_175","HN_TO_TB",10,269,2,"HN_145","TB_040",83.7,"Z2"],["H25_176","HN_TO_TB",10,275,1,"HN_056","TB_016",77.55,"Z1"],["H25_177","HN_TO_TB",10,285,2,"HN_147","TB_047",83.91,"Z3"],["H25_178","HN_TO_TB",10,290,1,"HN_091","TB_011",84.12,"Z1"],["H25_179","TB_TO_HN",10,291,2,"TB_040","HN_111",72.35,"Z1"],["H25_180","TB_TO_HN",10,306,2,"TB_008","HN_137",94.72,"Z2"],["H25_181","HN_TO_TB",10,307,1,"HN_027","TB_015",82.35,"Z1"],["H25_182","HN_TO_TB",10,323,1,"HN_017","TB_062",91.41,"Z2"],["H25_183","TB_TO_HN",10,331,1,"TB_096","HN_106",77.04,"Z1"],["H25_184","HN_TO_TB",10,343,1,"HN_023","TB_008",92.13,"Z3"],["H25_185","TB_TO_HN",10,347,1,"TB_059","HN_121",99.78,"Z3"],["H25_186","HN_TO_TB",10,362,1,"HN_086","TB_021",77.39,"Z1"],["H25_187","HN_TO_TB",10,373,2,"HN_073","TB_017",91.81,"Z2"],["H25_188","HN_TO_TB",10,379,1,"HN_098","TB_079",71.92,"Z1"],["H25_189","HN_TO_TB",10,394,2,"HN_002","TB_094",98.55,"Z3"],["H25_190","HN_TO_TB",10,397,2,"HN_023","TB_092",94.5,"Z3"],["H25_191","HN_TO_TB",10,417,1,"HN_078","TB_083",87.39,"Z2"],["H25_192","TB_TO_HN",10,421,1,"TB_007","HN_006",86.61,"Z3"],["H25_193","TB_TO_HN",10,458,3,"TB_077","HN_140",90.94,"Z2"],["H25_194","TB_TO_HN",10,464,1,"TB_056","HN_042",91.33,"Z3"],["H25_195","TB_TO_HN",10,488,1,"TB_006","HN_088",91.93,"Z2"],["H25_196","HN_TO_TB",10,489,1,"HN_097","TB_089",101.06,"Z2"],["H25_197","HN_TO_TB",10,491,2,"HN_025","TB_077",79.01,"Z3"],["H25_198","HN_TO_TB",10,498,2,"HN_122","TB_015",88.58,"Z1"],["H25_199","TB_TO_HN",10,503,1,"TB_030","HN_071",99.98,"Z3"],["H25_200","HN_TO_TB",10,505,1,"HN_075","TB_086",93.91,"Z2"],["H25_201","HN_TO_TB",11,339,1,"HN_129","TB_033",97.6,"Z1"],["H25_202","HN_TO_TB",11,353,1,"HN_071","TB_064",93.02,"Z3"],["H25_203","HN_TO_TB",11,356,2,"HN_033","TB_036",83.53,"Z1"],["H25_204","HN_TO_TB",11,378,1,"HN_009","TB_061",75.74,"Z1"],["H25_205","HN_TO_TB",11,387,1,"HN_086","TB_012",77.16,"Z1"],["H25_206","HN_TO_TB",11,404,1,"HN_089","TB_019",89.4,"Z3"],["H25_207","TB_TO_HN",11,435,2,"TB_019","HN_114",83.32,"Z1"],["H25_208","TB_TO_HN",11,443,1,"TB_046","HN_013",90.56,"Z1"],["H25_209","HN_TO_TB",11,455,2,"HN_141","TB_099",87.41,"Z2"],["H25_210","TB_TO_HN",11,457,1,"TB_042","HN_052",83.6,"Z1"],["H25_211","HN_TO_TB",11,459,1,"HN_109","TB_007",79.36,"Z1"],["H25_212","HN_TO_TB",11,472,1,"HN_040","TB_032",90.89,"Z2"],["H25_213","HN_TO_TB",11,480,1,"HN_142","TB_084",78.49,"Z1"],["H25_214","HN_TO_TB",11,485,1,"HN_150","TB_089",86.18,"Z3"],["H25_215","TB_TO_HN",11,501,1,"TB_009","HN_110",82.17,"Z1"],["H25_216","HN_TO_TB",11,505,2,"HN_066","TB_010",79.14,"Z3"],["H25_217","HN_TO_TB",11,553,3,"HN_073","TB_092",98.05,"Z2"],["H25_218","HN_TO_TB",11,558,1,"HN_144","TB_048",82.4,"Z3"],["H25_219","TB_TO_HN",11,566,1,"TB_087","HN_116",95.43,"Z3"],["H25_220","TB_TO_HN",11,570,1,"TB_058","HN_096",74.3,"Z1"],["H25_221","HN_TO_TB",11,587,1,"HN_036","TB_019",89.96,"Z3"],["H25_222","TB_TO_HN",12,391,1,"TB_008","HN_089",88.83,"Z3"],["H25_223","TB_TO_HN",12,412,2,"TB_009","HN_078",89.07,"Z2"],["H25_224","HN_TO_TB",12,436,1,"HN_109","TB_034",78.33,"Z1"],["H25_225","TB_TO_HN",12,447,2,"TB_056","HN_093",83.81,"Z1"],["H25_226","HN_TO_TB",12,456,1,"HN_036","TB_032",86.52,"Z3"],["H25_227","HN_TO_TB",12,456,1,"HN_036","TB_042",88.84,"Z3"],["H25_228","HN_TO_TB",12,457,2,"HN_096","TB_024",72.3,"Z1"],["H25_229","HN_TO_TB",12,492,1,"HN_113","TB_060",80.15,"Z1"],["H25_230","TB_TO_HN",12,493,2,"TB_059","HN_037",93.81,"Z2"],["H25_231","HN_TO_TB",12,510,1,"HN_075","TB_038",82.16,"Z2"],["H25_232","TB_TO_HN",12,526,2,"TB_039","HN_145",82.98,"Z2"],["H25_233","HN_TO_TB",12,528,2,"HN_072","TB_088",87.05,"Z3"],["H25_234","TB_TO_HN",12,546,2,"TB_005","HN_007",87.39,"Z3"],["H25_235","HN_TO_TB",12,547,1,"HN_077","TB_087",82.86,"Z1"],["H25_236","TB_TO_HN",12,572,1,"TB_064","HN_022",85.1,"Z3"],["H25_237","TB_TO_HN",12,573,1,"TB_094","HN_018",106.08,"Z2"],["H25_238","TB_TO_HN",12,580,1,"TB_061","HN_096",73.49,"Z1"],["H25_239","TB_TO_HN",12,592,1,"TB_022","HN_129",96.89,"Z1"],["H25_240","TB_TO_HN",12,636,1,"TB_091","HN_057",95.6,"Z2"],["H25_241","TB_TO_HN",13,424,1,"TB_098","HN_115",93.86,"Z2"],["H25_242","HN_TO_TB",13,430,2,"HN_007","TB_081",88.59,"Z3"],["H25_243","TB_TO_HN",13,431,2,"TB_093","HN_085",84.25,"Z1"],["H25_244","TB_TO_HN",13,431,1,"TB_062","HN_030",88.04,"Z1"],["H25_245","TB_TO_HN",13,452,1,"TB_012","HN_137",99.66,"Z2"],["H25_246","TB_TO_HN",13,457,3,"TB_031","HN_069",85.21,"Z3"],["H25_247","TB_TO_HN",13,465,1,"TB_066","HN_034",77.6,"Z1"],["H25_248","HN_TO_TB",13,490,1,"HN_124","TB_084",82.8,"Z2"],["H25_249","TB_TO_HN",13,497,2,"TB_092","HN_091",81.29,"Z1"],["H25_250","TB_TO_HN",13,519,1,"TB_059","HN_130",80.8,"Z1"],["H25_251","TB_TO_HN",13,531,1,"TB_008","HN_130",76.95,"Z1"],["H25_252","TB_TO_HN",13,532,1,"TB_077","HN_038",86.11,"Z2"],["H25_253","TB_TO_HN",13,541,2,"TB_005","HN_115",88.01,"Z2"],["H25_254","TB_TO_HN",13,545,1,"TB_077","HN_069",82.35,"Z3"],["H25_255","HN_TO_TB",13,557,1,"HN_107","TB_044",86.01,"Z3"],["H25_256","HN_TO_TB",13,566,1,"HN_003","TB_097",86.39,"Z1"],["H25_257","TB_TO_HN",13,570,1,"TB_022","HN_023",92.67,"Z3"],["H25_258","TB_TO_HN",13,570,2,"TB_061","HN_066",80.31,"Z3"],["H25_259","HN_TO_TB",13,594,1,"HN_046","TB_023",88.45,"Z1"],["H25_260","TB_TO_HN",13,602,1,"TB_053","HN_137",96.64,"Z2"],["H25_261","TB_TO_HN",13,603,1,"TB_011","HN_082",82.98,"Z1"],["H25_262","TB_TO_HN",13,631,1,"TB_083","HN_092",85.21,"Z3"],["H25_263","TB_TO_HN",13,647,1,"TB_081","HN_138",83.61,"Z1"],["H25_264","HN_TO_TB",13,662,2,"HN_048","TB_088",94.05,"Z3"],["H25_265","TB_TO_HN",13,665,1,"TB_039","HN_019",80.72,"Z1"],["H25_266","HN_TO_TB",13,679,2,"HN_140","TB_045",92.14,"Z2"],["H25_267","HN_TO_TB",13,689,1,"HN_037","TB_095",86.78,"Z2"],["H25_268","TB_TO_HN",13,700,1,"TB_072","HN_009",78.39,"Z1"],["H25_269","HN_TO_TB",13,713,1,"HN_136","TB_079",88.51,"Z3"],["H25_270","TB_TO_HN",13,714,1,"TB_009","HN_073",93.8,"Z2"],["H25_271","HN_TO_TB",14,496,1,"HN_013","TB_007",95.01,"Z1"],["H25_272","HN_TO_TB",14,499,2,"HN_058","TB_020",79.0,"Z1"],["H25_273","TB_TO_HN",14,500,1,"TB_085","HN_122",87.05,"Z1"],["H25_274","TB_TO_HN",14,505,1,"TB_035","HN_110",84.6,"Z1"],["H25_275","HN_TO_TB",14,514,2,"HN_125","TB_093",83.13,"Z1"],["H25_276","TB_TO_HN",14,520,1,"TB_041","HN_035",75.66,"Z1"],["H25_277","HN_TO_TB",14,526,1,"HN_049","TB_038",87.14,"Z2"],["H25_278","HN_TO_TB",14,548,2,"HN_134","TB_033",82.13,"Z1"],["H25_279","HN_TO_TB",14,551,2,"HN_075","TB_021",85.69,"Z2"],["H25_280","HN_TO_TB",14,553,1,"HN_041","TB_025",100.59,"Z2"],["H25_281","TB_TO_HN",14,555,2,"TB_038","HN_099",79.11,"Z3"],["H25_282","TB_TO_HN",14,559,2,"TB_013","HN_149",78.23,"Z1"],["H25_283","TB_TO_HN",14,565,1,"TB_088","HN_015",81.28,"Z1"],["H25_284","HN_TO_TB",14,569,1,"HN_029","TB_006",80.22,"Z1"],["H25_285","HN_TO_TB",14,574,1,"HN_129","TB_028",94.39,"Z1"],["H25_286","TB_TO_HN",14,589,1,"TB_029","HN_011",78.81,"Z1"],["H25_287","TB_TO_HN",14,600,1,"TB_050","HN_095",76.44,"Z3"],["H25_288","HN_TO_TB",14,603,1,"HN_052","TB_080",71.59,"Z1"],["H25_289","HN_TO_TB",14,618,1,"HN_121","TB_065",98.08,"Z3"],["H25_290","TB_TO_HN",14,626,1,"TB_066","HN_079",76.37,"Z3"],["H25_291","TB_TO_HN",14,629,1,"TB_033","HN_050",85.76,"Z2"],["H25_292","HN_TO_TB",14,634,2,"HN_036","TB_003",91.8,"Z3"],["H25_293","TB_TO_HN",14,645,1,"TB_053","HN_023",93.65,"Z3"],["H25_294","HN_TO_TB",14,652,1,"HN_052","TB_096",72.02,"Z1"],["H25_295","TB_TO_HN",14,655,1,"TB_077","HN_030",83.15,"Z1"],["H25_296","HN_TO_TB",14,658,3,"HN_081","TB_069",81.72,"Z1"],["H25_297","TB_TO_HN",14,672,1,"TB_004","HN_091",76.69,"Z1"],["H25_298","TB_TO_HN",14,710,1,"TB_062","HN_125",85.77,"Z1"],["H25_299","TB_TO_HN",14,714,1,"TB_097","HN_132",89.77,"Z2"],["H25_300","HN_TO_TB",14,718,1,"HN_021","TB_079",86.05,"Z1"],["H25_301","HN_TO_TB",14,749,1,"HN_075","TB_084",85.25,"Z2"],["H25_302","HN_TO_TB",14,772,1,"HN_011","TB_058",78.02,"Z1"],["H25_303","TB_TO_HN",15,561,1,"TB_071","HN_093",80.58,"Z1"],["H25_304","HN_TO_TB",15,566,1,"HN_018","TB_083",96.54,"Z2"],["H25_305","TB_TO_HN",15,578,1,"TB_069","HN_067",81.18,"Z1"],["H25_306","HN_TO_TB",15,587,2,"HN_096","TB_055",77.88,"Z1"],["H25_307","TB_TO_HN",15,594,1,"TB_076","HN_140",95.49,"Z2"],["H25_308","TB_TO_HN",15,602,1,"TB_034","HN_106",77.13,"Z1"],["H25_309","HN_TO_TB",15,629,3,"HN_044","TB_022",84.29,"Z1"],["H25_310","TB_TO_HN",15,637,1,"TB_012","HN_005",97.99,"Z2"],["H25_311","HN_TO_TB",15,655,1,"HN_009","TB_095",75.59,"Z1"],["H25_312","HN_TO_TB",15,672,1,"HN_137","TB_055",93.87,"Z2"],["H25_313","TB_TO_HN",15,678,1,"TB_014","HN_082",86.42,"Z1"],["H25_314","HN_TO_TB",15,687,1,"HN_030","TB_100",88.33,"Z1"],["H25_315","HN_TO_TB",15,689,1,"HN_120","TB_032",94.59,"Z2"],["H25_316","HN_TO_TB",15,689,3,"HN_082","TB_070",80.84,"Z1"],["H25_317","TB_TO_HN",15,703,3,"TB_076","HN_060",96.85,"Z2"],["H25_318","HN_TO_TB",15,722,1,"HN_009","TB_036",78.98,"Z1"],["H25_319","HN_TO_TB",15,722,1,"HN_025","TB_042",81.22,"Z3"],["H25_320","HN_TO_TB",15,738,1,"HN_088","TB_043",91.39,"Z2"],["H25_321","HN_TO_TB",15,744,2,"HN_143","TB_031",80.87,"Z1"],["H25_322","HN_TO_TB",15,759,2,"HN_010","TB_059",93.36,"Z2"],["H25_323","HN_TO_TB",15,776,1,"HN_110","TB_053",87.63,"Z1"],["H25_324","TB_TO_HN",15,776,1,"TB_018","HN_093",85.19,"Z1"],["H25_325","TB_TO_HN",15,782,2,"TB_091","HN_128",80.68,"Z1"],["H25_326","HN_TO_TB",15,828,1,"HN_024","TB_071",78.78,"Z1"],["H25_327","TB_TO_HN",15,832,3,"TB_024","HN_145",80.11,"Z2"],["H25_328","TB_TO_HN",15,833,1,"TB_065","HN_126",83.34,"Z1"],["H25_329","HN_TO_TB",16,603,3,"HN_014","TB_021",94.24,"Z2"],["H25_330","HN_TO_TB",16,612,2,"HN_032","TB_006",82.4,"Z3"],["H25_331","TB_TO_HN",16,618,2,"TB_008","HN_091",82.13,"Z1"],["H25_332","HN_TO_TB",16,627,1,"HN_122","TB_044",84.94,"Z1"],["H25_333","HN_TO_TB",16,628,2,"HN_023","TB_084",90.59,"Z3"],["H25_334","HN_TO_TB",16,630,1,"HN_091","TB_086",89.28,"Z1"],["H25_335","TB_TO_HN",16,652,1,"TB_099","HN_084",90.55,"Z2"],["H25_336","HN_TO_TB",16,666,1,"HN_025","TB_023",82.23,"Z3"],["H25_337","TB_TO_HN",16,668,2,"TB_058","HN_018",96.36,"Z2"],["H25_338","HN_TO_TB",16,671,1,"HN_010","TB_017",85.14,"Z2"],["H25_339","HN_TO_TB",16,700,2,"HN_031","TB_097",87.63,"Z2"],["H25_340","HN_TO_TB",16,720,1,"HN_057","TB_092",94.9,"Z2"],["H25_341","HN_TO_TB",16,732,1,"HN_148","TB_017",82.3,"Z1"],["H25_342","TB_TO_HN",16,735,1,"TB_094","HN_089",95.33,"Z3"],["H25_343","HN_TO_TB",16,738,1,"HN_135","TB_028",78.56,"Z1"],["H25_344","HN_TO_TB",16,756,2,"HN_018","TB_081",99.6,"Z2"],["H25_345","HN_TO_TB",16,758,1,"HN_041","TB_093",95.52,"Z2"],["H25_346","HN_TO_TB",16,760,2,"HN_033","TB_026",82.1,"Z1"],["H25_347","TB_TO_HN",16,760,1,"TB_021","HN_105",78.32,"Z1"],["H25_348","TB_TO_HN",16,765,1,"TB_089","HN_005",96.79,"Z2"],["H25_349","TB_TO_HN",16,770,1,"TB_033","HN_090",77.78,"Z1"],["H25_350","TB_TO_HN",16,790,2,"TB_009","HN_064",82.2,"Z3"],["H25_351","TB_TO_HN",16,793,1,"TB_055","HN_045",80.54,"Z1"],["H25_352","HN_TO_TB",16,799,1,"HN_057","TB_022",95.93,"Z2"],["H25_353","HN_TO_TB",16,800,1,"HN_027","TB_096",75.69,"Z1"],["H25_354","TB_TO_HN",16,829,1,"TB_086","HN_053",97.95,"Z2"],["H25_355","TB_TO_HN",16,833,1,"TB_048","HN_078",87.64,"Z2"],["H25_356","TB_TO_HN",16,833,1,"TB_080","HN_046",80.66,"Z1"],["H25_357","HN_TO_TB",16,838,1,"HN_017","TB_014",95.13,"Z2"],["H25_358","HN_TO_TB",16,839,1,"HN_019","TB_062",82.43,"Z1"],["H25_359","TB_TO_HN",16,850,1,"TB_091","HN_115",90.46,"Z2"],["H25_360","HN_TO_TB",16,857,1,"HN_062","TB_088",85.92,"Z1"],["H25_361","TB_TO_HN",16,862,1,"TB_036","HN_118",82.6,"Z1"],["H25_362","TB_TO_HN",16,865,1,"TB_009","HN_136",89.03,"Z3"],["H25_363","TB_TO_HN",16,868,1,"TB_092","HN_097",100.25,"Z2"],["H25_364","HN_TO_TB",16,883,1,"HN_128","TB_041",81.24,"Z1"],["H25_365","TB_TO_HN",16,884,1,"TB_042","HN_129",98.2,"Z1"],["H25_366","HN_TO_TB",16,887,1,"HN_107","TB_051",83.3,"Z3"],["H25_367","HN_TO_TB",17,672,2,"HN_139","TB_002",91.86,"Z2"],["H25_368","HN_TO_TB",17,674,1,"HN_063","TB_054",79.73,"Z1"],["H25_369","HN_TO_TB",17,680,2,"HN_036","TB_023",89.85,"Z3"],["H25_370","TB_TO_HN",17,680,1,"TB_035","HN_036",91.11,"Z3"],["H25_371","TB_TO_HN",17,682,3,"TB_061","HN_062",87.81,"Z1"],["H25_372","HN_TO_TB",17,722,1,"HN_139","TB_099",91.31,"Z2"],["H25_373","TB_TO_HN",17,731,2,"TB_044","HN_108",85.04,"Z3"],["H25_374","TB_TO_HN",17,734,1,"TB_029","HN_033",79.64,"Z1"],["H25_375","TB_TO_HN",17,739,1,"TB_087","HN_116",95.43,"Z3"],["H25_376","TB_TO_HN",17,744,1,"TB_045","HN_057",90.03,"Z2"],["H25_377","HN_TO_TB",17,757,1,"HN_120","TB_067",93.83,"Z2"],["H25_378","HN_TO_TB",17,764,1,"HN_108","TB_002",85.4,"Z3"],["H25_379","HN_TO_TB",17,771,1,"HN_029","TB_024",75.55,"Z1"],["H25_380","HN_TO_TB",17,772,1,"HN_102","TB_003",80.53,"Z1"],["H25_381","HN_TO_TB",17,793,1,"HN_029","TB_024",75.55,"Z1"],["H25_382","HN_TO_TB",17,816,1,"HN_012","TB_083",75.6,"Z1"],["H25_383","HN_TO_TB",17,821,1,"HN_140","TB_083",91.02,"Z2"],["H25_384","HN_TO_TB",17,821,2,"HN_104","TB_053",84.59,"Z1"],["H25_385","TB_TO_HN",17,841,1,"TB_081","HN_025",80.62,"Z3"],["H25_386","TB_TO_HN",17,853,1,"TB_073","HN_120",96.2,"Z2"],["H25_387","TB_TO_HN",17,860,2,"TB_078","HN_125",83.97,"Z1"],["H25_388","HN_TO_TB",17,873,1,"HN_012","TB_058",75.19,"Z1"],["H25_389","TB_TO_HN",17,875,1,"TB_097","HN_098",78.31,"Z1"],["H25_390","HN_TO_TB",17,903,1,"HN_130","TB_027",70.06,"Z1"],["H25_391","TB_TO_HN",17,932,1,"TB_090","HN_132",90.15,"Z2"],["H25_392","TB_TO_HN",17,933,1,"TB_067","HN_115",89.48,"Z2"],["H25_393","HN_TO_TB",17,933,1,"HN_084","TB_098",94.77,"Z2"],["H25_394","TB_TO_HN",17,939,1,"TB_067","HN_017",93.85,"Z2"],["H25_395","TB_TO_HN",17,939,2,"TB_093","HN_065",91.91,"Z2"],["H25_396","HN_TO_TB",18,737,1,"HN_081","TB_030",87.97,"Z1"],["H25_397","TB_TO_HN",18,741,1,"TB_069","HN_076",88.57,"Z3"],["H25_398","TB_TO_HN",18,759,1,"TB_016","HN_033",79.79,"Z1"],["H25_399","HN_TO_TB",18,764,1,"HN_085","TB_074",85.41,"Z1"],["H25_400","TB_TO_HN",18,767,3,"TB_033","HN_042",91.65,"Z3"],["H25_401","TB_TO_HN",18,774,1,"TB_064","HN_148",82.53,"Z1"],["H25_402","HN_TO_TB",18,781,1,"HN_118","TB_013",80.4,"Z1"],["H25_403","HN_TO_TB",18,786,1,"HN_040","TB_076",95.36,"Z2"],["H25_404","HN_TO_TB",18,786,1,"HN_077","TB_055",81.43,"Z1"],["H25_405","TB_TO_HN",18,786,2,"TB_100","HN_061",95.12,"Z2"],["H25_406","HN_TO_TB",18,795,1,"HN_028","TB_095",84.39,"Z3"],["H25_407","HN_TO_TB",18,798,1,"HN_007","TB_041",85.74,"Z3"],["H25_408","TB_TO_HN",18,856,1,"TB_017","HN_021",90.21,"Z1"],["H25_409","HN_TO_TB",18,872,1,"HN_006","TB_012",86.46,"Z3"],["H25_410","HN_TO_TB",18,882,1,"HN_124","TB_039",82.63,"Z2"],["H25_411","HN_TO_TB",18,885,2,"HN_120","TB_002",96.28,"Z2"],["H25_412","HN_TO_TB",18,907,1,"HN_136","TB_005",91.55,"Z3"],["H25_413","HN_TO_TB",18,909,3,"HN_121","TB_079",93.27,"Z3"],["H25_414","HN_TO_TB",18,910,1,"HN_149","TB_009",79.34,"Z1"],["H25_415","HN_TO_TB",18,939,1,"HN_039","TB_022",98.51,"Z2"],["H25_416","HN_TO_TB",18,940,2,"HN_030","TB_019",87.75,"Z1"],["H25_417","HN_TO_TB",18,961,2,"HN_123","TB_068",79.24,"Z1"],["H25_418","TB_TO_HN",18,987,1,"TB_066","HN_040",89.85,"Z2"],["H25_419","HN_TO_TB",18,1004,1,"HN_102","TB_099",76.38,"Z1"],["H25_420","TB_TO_HN",18,1007,1,"TB_010","HN_135",78.77,"Z1"],["H25_421","TB_TO_HN",19,808,1,"TB_038","HN_050",79.2,"Z2"],["H25_422","TB_TO_HN",19,809,3,"TB_097","HN_005",90.19,"Z2"],["H25_423","HN_TO_TB",19,811,1,"HN_028","TB_079",83.88,"Z3"],["H25_424","TB_TO_HN",19,827,1,"TB_043","HN_074",86.26,"Z3"],["H25_425","HN_TO_TB",19,838,1,"HN_008","TB_065",86.37,"Z1"],["H25_426","TB_TO_HN",19,844,1,"TB_036","HN_043",91.19,"Z3"],["H25_427","HN_TO_TB",19,852,3,"HN_142","TB_016",79.86,"Z1"],["H25_428","HN_TO_TB",19,864,1,"HN_135","TB_040",74.7,"Z1"],["H25_429","TB_TO_HN",19,885,1,"TB_042","HN_117",88.79,"Z2"],["H25_430","HN_TO_TB",19,902,1,"HN_116","TB_098",97.63,"Z3"],["H25_431","HN_TO_TB",19,915,2,"HN_014","TB_043",92.91,"Z2"],["H25_432","HN_TO_TB",19,962,1,"HN_087","TB_045",77.83,"Z1"],["H25_433","TB_TO_HN",19,964,1,"TB_084","HN_065",91.94,"Z2"],["H25_434","HN_TO_TB",19,965,1,"HN_025","TB_025",85.39,"Z3"],["H25_435","HN_TO_TB",19,968,1,"HN_092","TB_032",86.43,"Z3"],["H25_436","HN_TO_TB",19,984,1,"HN_104","TB_045",76.6,"Z1"],["H25_437","HN_TO_TB",19,1046,1,"HN_145","TB_099",85.11,"Z2"],["H25_438","HN_TO_TB",19,1046,2,"HN_082","TB_065",80.09,"Z1"],["H25_439","HN_TO_TB",19,1047,1,"HN_100","TB_044",96.37,"Z3"],["H25_440","HN_TO_TB",19,1051,1,"HN_029","TB_065",83.86,"Z1"],["H25_441","HN_TO_TB",19,1066,2,"HN_003","TB_047",82.32,"Z1"],["H25_442","HN_TO_TB",19,1067,1,"HN_142","TB_079",77.39,"Z1"]],"MEDIUM_1X":[["M1X_001","TB_TO_HN",4,0,2,"TB_097","HN_043",87.14,"Z3"],["M1X_002","TB_TO_HN",4,0,2,"TB_012","HN_078",89.64,"Z2"],["M1X_003","TB_TO_HN",4,0,1,"TB_015","HN_034",77.98,"Z1"],["M1X_004","TB_TO_HN",4,0,1,"TB_053","HN_041",99.69,"Z2"],["M1X_005","TB_TO_HN",4,0,1,"TB_047","HN_068",81.0,"Z1"],["M1X_006","HN_TO_TB",4,19,2,"HN_144","TB_080",81.9,"Z3"],["M1X_007","TB_TO_HN",4,75,1,"TB_083","HN_070",89.04,"Z2"],["M1X_008","HN_TO_TB",4,114,1,"HN_055","TB_097",100.85,"Z2"],["M1X_009","TB_TO_HN",4,126,1,"TB_010","HN_045",79.17,"Z1"],["M1X_010","TB_TO_HN",5,0,1,"TB_080","HN_087",77.3,"Z1"],["M1X_011","TB_TO_HN",5,0,1,"TB_042","HN_006",86.98,"Z3"],["M1X_012","TB_TO_HN",5,20,1,"TB_076","HN_049",92.79,"Z2"],["M1X_013","TB_TO_HN",5,50,1,"TB_048","HN_088",91.59,"Z2"],["M1X_014","TB_TO_HN",5,73,1,"TB_019","HN_146",82.63,"Z1"],["M1X_015","TB_TO_HN",5,96,1,"TB_043","HN_129",91.11,"Z1"],["M1X_016","TB_TO_HN",5,129,1,"TB_004","HN_056",76.17,"Z1"],["M1X_017","TB_TO_HN",5,168,1,"TB_061","HN_065",89.71,"Z2"],["M1X_018","TB_TO_HN",6,12,2,"TB_050","HN_079",74.06,"Z3"],["M1X_019","TB_TO_HN",6,19,1,"TB_086","HN_091",87.14,"Z1"],["M1X_020","TB_TO_HN",6,129,1,"TB_050","HN_070",85.69,"Z2"],["M1X_021","HN_TO_TB",6,155,1,"HN_111","TB_082",79.37,"Z1"],["M1X_022","HN_TO_TB",6,176,1,"HN_021","TB_014",97.31,"Z1"],["M1X_023","TB_TO_HN",6,207,2,"TB_097","HN_094",87.2,"Z3"],["M1X_024","HN_TO_TB",6,226,2,"HN_082","TB_099",78.5,"Z1"],["M1X_025","TB_TO_HN",6,265,1,"TB_098","HN_043",97.3,"Z3"],["M1X_026","TB_TO_HN",6,268,1,"TB_068","HN_013",90.27,"Z1"],["M1X_027","HN_TO_TB",6,275,1,"HN_012","TB_066",74.38,"Z1"],["M1X_028","TB_TO_HN",6,289,2,"TB_017","HN_041",93.59,"Z2"],["M1X_029","TB_TO_HN",7,78,1,"TB_043","HN_035",68.17,"Z1"],["M1X_030","TB_TO_HN",7,95,1,"TB_052","HN_150",86.59,"Z3"],["M1X_031","TB_TO_HN",7,101,1,"TB_078","HN_048",91.82,"Z3"],["M1X_032","HN_TO_TB",7,143,1,"HN_084","TB_071",89.88,"Z2"],["M1X_033","HN_TO_TB",7,150,2,"HN_138","TB_035",88.83,"Z1"],["M1X_034","TB_TO_HN",7,159,1,"TB_032","HN_069",83.53,"Z3"],["M1X_035","TB_TO_HN",7,216,1,"TB_082","HN_020",79.02,"Z1"],["M1X_036","HN_TO_TB",7,234,1,"HN_104","TB_053",84.59,"Z1"],["M1X_037","HN_TO_TB",7,245,1,"HN_001","TB_036",79.57,"Z1"],["M1X_038","TB_TO_HN",7,256,2,"TB_026","HN_071",94.42,"Z3"],["M1X_039","TB_TO_HN",7,331,1,"TB_028","HN_064",80.84,"Z3"],["M1X_040","HN_TO_TB",8,130,1,"HN_055","TB_055",102.81,"Z2"],["M1X_041","TB_TO_HN",8,145,1,"TB_097","HN_009",78.91,"Z1"],["M1X_042","HN_TO_TB",8,211,1,"HN_087","TB_013",82.66,"Z1"],["M1X_043","HN_TO_TB",8,316,1,"HN_070","TB_018",95.4,"Z2"],["M1X_044","TB_TO_HN",8,333,1,"TB_005","HN_088",93.74,"Z2"],["M1X_045","HN_TO_TB",8,339,1,"HN_073","TB_079",93.04,"Z2"],["M1X_046","TB_TO_HN",8,378,1,"TB_024","HN_022",78.79,"Z3"],["M1X_047","HN_TO_TB",8,406,1,"HN_104","TB_096",76.57,"Z1"],["M1X_048","HN_TO_TB",9,285,1,"HN_070","TB_051",88.86,"Z2"],["M1X_049","HN_TO_TB",9,303,1,"HN_061","TB_091",93.93,"Z2"],["M1X_050","HN_TO_TB",9,380,1,"HN_128","TB_041",81.24,"Z1"],["M1X_051","TB_TO_HN",9,388,2,"TB_094","HN_138",87.22,"Z1"],["M1X_052","TB_TO_HN",9,409,1,"TB_019","HN_108",86.64,"Z3"],["M1X_053","HN_TO_TB",9,473,1,"HN_148","TB_055",83.72,"Z1"],["M1X_054","TB_TO_HN",10,275,2,"TB_022","HN_031",91.67,"Z2"],["M1X_055","TB_TO_HN",10,307,1,"TB_018","HN_070",97.75,"Z2"],["M1X_056","TB_TO_HN",10,415,2,"TB_054","HN_012",83.25,"Z1"],["M1X_057","HN_TO_TB",10,455,1,"HN_040","TB_037",94.1,"Z2"],["M1X_058","TB_TO_HN",10,465,1,"TB_028","HN_083",75.36,"Z1"],["M1X_059","HN_TO_TB",11,324,1,"HN_025","TB_001",79.16,"Z3"],["M1X_060","TB_TO_HN",11,330,1,"TB_093","HN_080",79.42,"Z1"],["M1X_061","TB_TO_HN",11,425,1,"TB_043","HN_079",78.82,"Z3"],["M1X_062","HN_TO_TB",11,452,3,"HN_142","TB_028",80.87,"Z1"],["M1X_063","TB_TO_HN",11,504,3,"TB_016","HN_083",75.47,"Z1"],["M1X_064","TB_TO_HN",11,535,1,"TB_089","HN_005",96.79,"Z2"],["M1X_065","HN_TO_TB",11,560,1,"HN_054","TB_003",98.26,"Z2"],["M1X_066","HN_TO_TB",11,561,1,"HN_075","TB_084",85.25,"Z2"],["M1X_067","HN_TO_TB",11,587,1,"HN_078","TB_100",88.17,"Z2"],["M1X_068","HN_TO_TB",11,593,1,"HN_091","TB_078",82.12,"Z1"],["M1X_069","TB_TO_HN",12,360,2,"TB_005","HN_077",81.04,"Z1"],["M1X_070","HN_TO_TB",12,394,1,"HN_127","TB_049",90.14,"Z3"],["M1X_071","HN_TO_TB",12,401,1,"HN_056","TB_019",81.47,"Z1"],["M1X_072","TB_TO_HN",12,416,2,"TB_030","HN_097",104.03,"Z2"],["M1X_073","TB_TO_HN",12,489,1,"TB_011","HN_065",93.26,"Z2"],["M1X_074","HN_TO_TB",12,498,1,"HN_051","TB_074",89.56,"Z2"],["M1X_075","HN_TO_TB",12,505,1,"HN_017","TB_023",90.14,"Z2"],["M1X_076","HN_TO_TB",12,515,1,"HN_140","TB_075",97.03,"Z2"],["M1X_077","HN_TO_TB",12,520,1,"HN_085","TB_091",86.48,"Z1"],["M1X_078","TB_TO_HN",12,530,1,"TB_093","HN_062",89.17,"Z1"],["M1X_079","TB_TO_HN",12,621,1,"TB_076","HN_067",84.2,"Z1"],["M1X_080","TB_TO_HN",12,623,1,"TB_060","HN_092",88.93,"Z3"],["M1X_081","HN_TO_TB",12,627,1,"HN_060","TB_055",93.33,"Z2"],["M1X_082","TB_TO_HN",12,628,2,"TB_007","HN_082",85.28,"Z1"],["M1X_083","HN_TO_TB",12,637,1,"HN_121","TB_050",91.25,"Z3"],["M1X_084","HN_TO_TB",12,639,2,"HN_030","TB_020",84.91,"Z1"],["M1X_085","HN_TO_TB",12,643,1,"HN_043","TB_033",89.17,"Z3"],["M1X_086","TB_TO_HN",12,651,1,"TB_021","HN_031",90.37,"Z2"],["M1X_087","HN_TO_TB",13,437,2,"HN_117","TB_040",85.48,"Z2"],["M1X_088","HN_TO_TB",13,484,1,"HN_031","TB_063",85.32,"Z2"],["M1X_089","HN_TO_TB",13,496,1,"HN_047","TB_025",82.6,"Z1"],["M1X_090","HN_TO_TB",13,547,1,"HN_117","TB_053",90.29,"Z2"],["M1X_091","HN_TO_TB",13,563,1,"HN_071","TB_032",90.54,"Z3"],["M1X_092","TB_TO_HN",13,575,1,"TB_075","HN_109",86.19,"Z1"],["M1X_093","HN_TO_TB",13,587,1,"HN_088","TB_088",92.72,"Z2"],["M1X_094","TB_TO_HN",13,595,2,"TB_040","HN_123",76.48,"Z1"],["M1X_095","HN_TO_TB",13,614,1,"HN_095","TB_030",88.03,"Z3"],["M1X_096","HN_TO_TB",13,623,1,"HN_038","TB_017",85.97,"Z2"],["M1X_097","HN_TO_TB",13,653,3,"HN_015","TB_047",81.49,"Z1"],["M1X_098","HN_TO_TB",13,671,1,"HN_119","TB_073",82.55,"Z1"],["M1X_099","TB_TO_HN",13,684,1,"TB_069","HN_078",87.11,"Z2"],["M1X_100","HN_TO_TB",13,708,1,"HN_012","TB_050",73.64,"Z1"],["M1X_101","TB_TO_HN",14,536,2,"TB_022","HN_054",97.14,"Z2"],["M1X_102","HN_TO_TB",14,571,2,"HN_131","TB_038",89.97,"Z2"],["M1X_103","HN_TO_TB",14,587,1,"HN_133","TB_022",88.93,"Z3"],["M1X_104","HN_TO_TB",14,593,2,"HN_090","TB_056",84.07,"Z1"],["M1X_105","TB_TO_HN",14,617,1,"TB_026","HN_140",94.37,"Z2"],["M1X_106","HN_TO_TB",14,659,1,"HN_130","TB_022",76.09,"Z1"],["M1X_107","TB_TO_HN",14,685,1,"TB_005","HN_067",78.74,"Z1"],["M1X_108","HN_TO_TB",14,705,1,"HN_055","TB_067",103.56,"Z2"],["M1X_109","TB_TO_HN",14,738,1,"TB_096","HN_072",85.37,"Z3"],["M1X_110","HN_TO_TB",14,753,1,"HN_048","TB_065",97.33,"Z3"],["M1X_111","HN_TO_TB",14,765,1,"HN_039","TB_092",100.63,"Z2"],["M1X_112","TB_TO_HN",14,767,1,"TB_024","HN_028",79.73,"Z3"],["M1X_113","TB_TO_HN",15,551,2,"TB_093","HN_085",84.25,"Z1"],["M1X_114","HN_TO_TB",15,598,1,"HN_013","TB_029",90.72,"Z1"],["M1X_115","HN_TO_TB",15,665,1,"HN_138","TB_024",88.06,"Z1"],["M1X_116","TB_TO_HN",16,620,1,"TB_034","HN_004",94.08,"Z2"],["M1X_117","TB_TO_HN",16,628,1,"TB_032","HN_022",83.47,"Z3"],["M1X_118","HN_TO_TB",16,630,1,"HN_050","TB_055",84.03,"Z2"],["M1X_119","HN_TO_TB",16,637,1,"HN_090","TB_023",79.7,"Z1"],["M1X_120","HN_TO_TB",16,727,2,"HN_015","TB_047",81.49,"Z1"],["M1X_121","TB_TO_HN",16,731,1,"TB_043","HN_106",76.32,"Z1"],["M1X_122","HN_TO_TB",16,772,1,"HN_035","TB_034",70.43,"Z1"],["M1X_123","HN_TO_TB",16,774,2,"HN_005","TB_052",99.4,"Z2"],["M1X_124","TB_TO_HN",16,774,1,"TB_079","HN_099",82.26,"Z3"],["M1X_125","HN_TO_TB",16,798,1,"HN_050","TB_067",86.56,"Z2"],["M1X_126","HN_TO_TB",16,869,3,"HN_071","TB_028",90.33,"Z3"],["M1X_127","HN_TO_TB",17,731,1,"HN_090","TB_021",75.51,"Z1"],["M1X_128","HN_TO_TB",17,809,1,"HN_144","TB_025",87.59,"Z3"],["M1X_129","HN_TO_TB",17,821,1,"HN_051","TB_017",82.85,"Z2"],["M1X_130","TB_TO_HN",17,830,1,"TB_089","HN_061",97.19,"Z2"],["M1X_131","HN_TO_TB",17,852,1,"HN_119","TB_021",81.63,"Z1"],["M1X_132","HN_TO_TB",17,903,1,"HN_101","TB_012",89.18,"Z3"],["M1X_133","HN_TO_TB",17,931,1,"HN_148","TB_083",83.47,"Z1"],["M1X_134","HN_TO_TB",17,941,1,"HN_123","TB_008",82.61,"Z1"],["M1X_135","HN_TO_TB",17,949,2,"HN_002","TB_014",99.25,"Z3"],["M1X_136","HN_TO_TB",18,736,1,"HN_053","TB_045",87.76,"Z2"],["M1X_137","HN_TO_TB",18,746,1,"HN_065","TB_083",91.43,"Z2"],["M1X_138","HN_TO_TB",18,749,2,"HN_065","TB_010",89.34,"Z2"],["M1X_139","HN_TO_TB",18,757,1,"HN_141","TB_042",88.49,"Z2"],["M1X_140","HN_TO_TB",18,765,1,"HN_090","TB_034",71.79,"Z1"],["M1X_141","HN_TO_TB",18,825,3,"HN_044","TB_029",83.54,"Z1"],["M1X_142","TB_TO_HN",18,843,1,"TB_010","HN_016",84.49,"Z3"],["M1X_143","HN_TO_TB",18,856,1,"HN_114","TB_027",80.02,"Z1"],["M1X_144","HN_TO_TB",18,920,1,"HN_006","TB_073",84.89,"Z3"],["M1X_145","TB_TO_HN",18,930,1,"TB_088","HN_115",86.62,"Z2"],["M1X_146","HN_TO_TB",18,939,2,"HN_010","TB_059",93.36,"Z2"],["M1X_147","HN_TO_TB",18,972,1,"HN_101","TB_098",93.38,"Z3"],["M1X_148","HN_TO_TB",19,799,1,"HN_102","TB_024",80.64,"Z1"],["M1X_149","HN_TO_TB",19,818,1,"HN_012","TB_098",83.88,"Z1"],["M1X_150","HN_TO_TB",19,818,1,"HN_077","TB_003",84.42,"Z1"],["M1X_151","TB_TO_HN",19,821,1,"TB_077","HN_063",74.53,"Z1"],["M1X_152","HN_TO_TB",19,844,1,"HN_059","TB_096",88.22,"Z3"],["M1X_153","HN_TO_TB",19,866,1,"HN_009","TB_056",84.83,"Z1"],["M1X_154","HN_TO_TB",19,888,1,"HN_042","TB_054",93.14,"Z3"],["M1X_155","HN_TO_TB",19,951,1,"HN_067","TB_083",81.89,"Z1"],["M1X_156","HN_TO_TB",19,955,1,"HN_025","TB_020",79.5,"Z3"],["M1X_157","HN_TO_TB",19,991,1,"HN_095","TB_062",83.64,"Z3"],["M1X_158","TB_TO_HN",19,1066,2,"TB_004","HN_016",87.11,"Z3"]]}}</script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    (function () {
+      "use strict";
+
+      const DATA = JSON.parse(document.getElementById("scale-data").textContent);
+      const SLOT_HOURS = Array.from({ length: 16 }, (_, i) => i + 4);
+      const ZONE_IDS = ["Z1", "Z2", "Z3"];
+
+      const CAR_CONFIG = [
+        // Z1: Đông & Cửa ngõ
+        { id: "Z1_TB_1", zone: "Z1", initCity: "TB", color: "#0284c7", depot: DATA.depots.TB },
+        { id: "Z1_TB_2", zone: "Z1", initCity: "TB", color: "#0369a1", depot: DATA.depots.TB },
+        { id: "Z1_TB_3", zone: "Z1", initCity: "TB", color: "#0ea5e9", depot: DATA.depots.TB },
+        { id: "Z1_HN_1", zone: "Z1", initCity: "HN", color: "#2563eb", depot: DATA.hubs.Z1 },
+        { id: "Z1_HN_2", zone: "Z1", initCity: "HN", color: "#1d4ed8", depot: DATA.hubs.Z1 },
+        { id: "Z1_HN_3", zone: "Z1", initCity: "HN", color: "#38bdf8", depot: DATA.hubs.Z1 },
+        // Z2: Bắc & Tây Bắc
+        { id: "Z2_TB_1", zone: "Z2", initCity: "TB", color: "#7c3aed", depot: DATA.depots.TB },
+        { id: "Z2_TB_2", zone: "Z2", initCity: "TB", color: "#6d28d9", depot: DATA.depots.TB },
+        { id: "Z2_TB_3", zone: "Z2", initCity: "TB", color: "#9333ea", depot: DATA.depots.TB },
+        { id: "Z2_HN_1", zone: "Z2", initCity: "HN", color: "#0d9488", depot: DATA.hubs.Z2 },
+        { id: "Z2_HN_2", zone: "Z2", initCity: "HN", color: "#0f766e", depot: DATA.hubs.Z2 },
+        { id: "Z2_HN_3", zone: "Z2", initCity: "HN", color: "#a855f7", depot: DATA.hubs.Z2 },
+        // Z3: Tây & Tây Nam
+        { id: "Z3_TB_1", zone: "Z3", initCity: "TB", color: "#ea580c", depot: DATA.depots.TB },
+        { id: "Z3_TB_2", zone: "Z3", initCity: "TB", color: "#c2410c", depot: DATA.depots.TB },
+        { id: "Z3_TB_3", zone: "Z3", initCity: "TB", color: "#f97316", depot: DATA.depots.TB },
+        { id: "Z3_HN_1", zone: "Z3", initCity: "HN", color: "#db2777", depot: DATA.hubs.Z3 },
+        { id: "Z3_HN_2", zone: "Z3", initCity: "HN", color: "#be185d", depot: DATA.hubs.Z3 },
+        { id: "Z3_HN_3", zone: "Z3", initCity: "HN", color: "#d97706", depot: DATA.hubs.Z3 },
+      ];
+      const CAR_BY_ID = Object.fromEntries(CAR_CONFIG.map((c) => [c.id, c]));
+
+      const MAX_SEATS = 6;
+      const COST_PER_KM = 2500;
+      const COST_PER_MIN = 500;
+      const TOLL_PER_TRIP = 100000;
+      const STOP_SERVICE_MIN = 3.0;
+      const TURNAROUND_PREP_MIN = 20.0;
+      const TARGET_CYCLE_MIN = 180.0;
+      const SAFE_TRIP_MIN = 160.0;
+      const SOFT_END_PENALTY_PER_MIN = 5000;
+      const HN_PEAK_WINDOWS = [[420, 540], [990, 1140]];
+      const HN_PEAK_MULT = 1.20;
+
+      const OSRM_ROUTE_CACHE = new Map();
+      const POINT_BY_ID = new Map();
+
+      const state = {
+        preset: "MEDIUM_X25",
+        zonePolicy: "overflow",
+        algo: "S2",
+        orders: [],
+        trips: [],
+        selectedZone: "ALL",
+        selectedCar: null,
+        selectedTripKey: null,
+        filterHour: "7",
+      };
+
+      function indexPoints() {
+        POINT_BY_ID.set("DEPOT_TB", DATA.depots.TB);
+        for (const z of ZONE_IDS) POINT_BY_ID.set(z + "_HUB", DATA.hubs[z]);
+        for (const city of ["TB", "HN"]) {
+          for (const pt of DATA.pool[city]) {
+            POINT_BY_ID.set(pt.point_id.toUpperCase(), pt);
+          }
+        }
+      }
+
+      function minToHHMM(m) {
+        const total = Math.max(0, Math.round(m));
+        const hh = Math.floor(total / 60);
+        const mm = total % 60;
+        return String(hh).padStart(2, "0") + ":" + String(mm).padStart(2, "0");
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function announce(msg) {
+        document.getElementById("live-announcer").textContent = msg;
+      }
+
+      // Leaflet Map (Google Maps default + Carto + Esri)
+      const googleLayer = L.tileLayer("https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}", {
+        maxZoom: 20,
+        attribution: "&copy; Google Maps",
+      });
+      const cartoLayer = L.tileLayer("https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap &copy; CARTO",
+      });
+      const esriLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}", {
+        maxZoom: 19,
+        attribution: "&copy; Esri",
+      });
+
+      const map = L.map("dispatch-map", {
+        center: [20.73, 106.08],
+        zoom: 10,
+        layers: [googleLayer],
+      });
+
+      L.control.layers(
+        {
+          "Google Maps (Đường bộ)": googleLayer,
+          "Carto Voyager (Sáng rõ)": cartoLayer,
+          "Esri Street Map": esriLayer,
+        },
+        null,
+        { position: "topright" }
+      ).addTo(map);
+
+      const zoneLayer = L.layerGroup().addTo(map);
+      const depotLayer = L.layerGroup().addTo(map);
+      const routeLayer = L.layerGroup().addTo(map);
+      const stopLayer = L.layerGroup().addTo(map);
+
+      map.createPane("zonePane");
+      map.getPane("zonePane").style.zIndex = 350;
+
+      const ZONE_STYLES = {
+        Z1: { color: "#0369a1", fillColor: "#0ea5e9", hubLabel: "Vùng 1 · Đông" },
+        Z2: { color: "#6d28d9", fillColor: "#a855f7", hubLabel: "Vùng 2 · Tây Bắc" },
+        Z3: { color: "#c2410c", fillColor: "#f97316", hubLabel: "Vùng 3 · Tây Nam" },
+      };
+
+      function renderGeoAndHubs() {
+        zoneLayer.clearLayers();
+        depotLayer.clearLayers();
+
+        for (const poly of DATA.geo.TB) {
+          for (const ring of poly.rings) {
+            L.polygon(ring.map(([lon, lat]) => [lat, lon]), {
+              pane: "zonePane",
+              color: "#0f172a",
+              weight: 1.6,
+              fillColor: "#3b82f6",
+              fillOpacity: 0.08,
+              interactive: false,
+            }).addTo(zoneLayer);
+          }
+        }
+
+        for (const poly of DATA.geo.HN) {
+          const z = poly.zone || "Z2";
+          const st = ZONE_STYLES[z] || ZONE_STYLES.Z2;
+          const zMeta = DATA.zones[z];
+          const active = state.selectedZone === "ALL" || state.selectedZone === z;
+          for (const ring of poly.rings) {
+            L.polygon(ring.map(([lon, lat]) => [lat, lon]), {
+              pane: "zonePane",
+              color: st.color,
+              weight: active ? 2.6 : 1.0,
+              opacity: active ? 0.92 : 0.35,
+              fillColor: st.fillColor,
+              fillOpacity: active ? 0.32 : 0.06,
+              interactive: true,
+            })
+              .bindTooltip(`${poly.name} · ${zMeta.short}`, { sticky: true })
+              .addTo(zoneLayer);
+          }
+        }
+
+        // TB Depot
+        const tbIcon = L.divIcon({
+          className: "",
+          html: `<span class="depot-pin">Bãi xe TB</span>`,
+          iconSize: [72, 22],
+          iconAnchor: [36, 11],
+        });
+        L.marker([DATA.depots.TB.lat, DATA.depots.TB.lon], { icon: tbIcon })
+          .bindPopup(`<strong>${escapeHtml(DATA.depots.TB.area)}</strong>`)
+          .addTo(depotLayer);
+
+        // 3 HN Zone Hubs
+        for (const z of ZONE_IDS) {
+          const hub = DATA.hubs[z];
+          const zMeta = DATA.zones[z];
+          const st = ZONE_STYLES[z];
+          const hIcon = L.divIcon({
+            className: "",
+            html: `<span class="depot-pin" style="background:${st.color}">${st.hubLabel}</span>`,
+            iconSize: [106, 22],
+            iconAnchor: [53, 11],
+          });
+          L.marker([hub.lat, hub.lon], { icon: hIcon })
+            .bindPopup(`<strong>${escapeHtml(zMeta.name)}</strong><br>${escapeHtml(zMeta.desc)}`)
+            .addTo(depotLayer);
+        }
+      }
+
+      function inHnPeak(tMin) {
+        return HN_PEAK_WINDOWS.some(([s, e]) => tMin >= s && tMin <= e);
+      }
+
+      function haversineKm(a, b) {
+        const R = 6371.0;
+        const dLat = ((b.lat - a.lat) * Math.PI) / 180;
+        const dLon = ((b.lon - a.lon) * Math.PI) / 180;
+        const la1 = (a.lat * Math.PI) / 180;
+        const la2 = (b.lat * Math.PI) / 180;
+        const s =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(la1) * Math.cos(la2) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 2 * R * Math.atan2(Math.sqrt(s), Math.sqrt(1 - s));
+      }
+
+      function estimateLeg(a, b) {
+        if (Math.abs(a.lat - b.lat) < 1e-6 && Math.abs(a.lon - b.lon) < 1e-6) {
+          return { km: 0, min: 0 };
+        }
+        const air = haversineKm(a, b);
+        const cityA = a.lat < 20.7 ? "TB" : "HN";
+        const cityB = b.lat < 20.7 ? "TB" : "HN";
+        const km = air * 1.24;
+        // Calibrated against real OSRM S2 routes: HN ~36.5 km/h, TB ~39.3 km/h, highway ~78 km/h
+        const speedKmh = cityA !== cityB ? 78.0 : cityA === "HN" ? 36.5 : 39.3;
+        return { km, min: (km / speedKmh) * 60.0 };
+      }
+
+      const PERM_CACHE = new Map();
+      function buildPermutations(n) {
+        if (PERM_CACHE.has(n)) return PERM_CACHE.get(n);
+        const res = [];
+        const used = new Array(n).fill(false);
+        const cur = [];
+        function bt() {
+          if (cur.length === n) {
+            res.push(cur.slice());
+            return;
+          }
+          for (let i = 0; i < n; i++) {
+            if (!used[i]) {
+              used[i] = true;
+              cur.push(i);
+              bt();
+              cur.pop();
+              used[i] = false;
+            }
+          }
+        }
+        bt();
+        PERM_CACHE.set(n, res);
+        return res;
+      }
+
+      function evaluateStopSequence(startLoc, startTimeMin, orders, stopSeq, distMat, timeMat) {
+        const k = orders.length;
+        let currIdx = 0;
+        let currMin = startTimeMin;
+        let totalKm = 0.0;
+        let deadheadKm = 0.0;
+        let onboard = 0;
+        const pickArr = new Array(k).fill(0);
+        const dropArr = new Array(k).fill(0);
+        let lastPickEnd = startTimeMin;
+
+        const stops = [
+          {
+            step: 0,
+            code: "START",
+            type: "START",
+            requestId: "-",
+            seats: 0,
+            point: startLoc,
+            arrivalMin: startTimeMin,
+            onboardAfter: 0,
+            legKm: 0,
+            legMin: 0,
+          },
+        ];
+
+        for (let sIdx = 0; sIdx < stopSeq.length; sIdx++) {
+          const [stype, pos] = stopSeq[sIdx];
+          const nextIdx = stype === "PICKUP" ? 1 + pos : 1 + k + pos;
+          const legKm = distMat[currIdx][nextIdx];
+          let legMin = timeMat[currIdx][nextIdx];
+          const prevPt = stops[stops.length - 1].point;
+          const nextPt = stype === "PICKUP" ? orders[pos].pickup : orders[pos].dropoff;
+          const cA = prevPt.lat < 20.7 ? "TB" : "HN";
+          const cB = nextPt.lat < 20.7 ? "TB" : "HN";
+          if (cA === "HN" && cB === "HN" && inHnPeak(currMin)) {
+            legMin *= HN_PEAK_MULT;
+          }
+
+          totalKm += legKm;
+          if (onboard === 0) deadheadKm += legKm;
+          currMin += legMin;
+          const arr = currMin;
+          if (stype === "PICKUP") {
+            pickArr[pos] = arr;
+            onboard += orders[pos].seats;
+            lastPickEnd = arr + STOP_SERVICE_MIN;
+          } else {
+            dropArr[pos] = arr;
+            onboard -= orders[pos].seats;
+          }
+          stops.push({
+            step: sIdx + 1,
+            code: (stype === "PICKUP" ? "P" : "D") + pos,
+            type: stype,
+            requestId: orders[pos].id,
+            seats: orders[pos].seats,
+            point: nextPt,
+            arrivalMin: arr,
+            onboardAfter: onboard,
+            legKm,
+            legMin,
+          });
+          currMin += STOP_SERVICE_MIN;
+          currIdx = nextIdx;
+        }
+
+        const durationMin = currMin - startTimeMin;
+        const endTimeMin = currMin;
+        const pickupPhaseMin = lastPickEnd - startTimeMin;
+        const costVnd = COST_PER_KM * totalKm + COST_PER_MIN * durationMin + (totalKm > 0 ? TOLL_PER_TRIP : 0);
+
+        const excessWeighted = [];
+        for (let i = 0; i < k; i++) {
+          const ride = dropArr[i] - pickArr[i];
+          const direct = orders[i].directTimeMin || timeMat[1 + i][1 + k + i];
+          const ex = Math.max(0, ride - direct);
+          for (let s = 0; s < orders[i].seats; s++) excessWeighted.push(ex);
+        }
+        excessWeighted.sort((a, b) => a - b);
+        const avgExcess = excessWeighted.reduce((a, b) => a + b, 0) / Math.max(1, excessWeighted.length);
+        const p95Idx = Math.min(excessWeighted.length - 1, Math.floor(0.95 * (excessWeighted.length - 1)));
+        const p95Excess = excessWeighted[p95Idx] || 0;
+
+        return {
+          stopSeq,
+          stops,
+          totalKm,
+          deadheadKm,
+          durationMin,
+          pickupPhaseMin,
+          endTimeMin,
+          costVnd,
+          avgExcess,
+          p95Excess,
+          endLoc: stops[stops.length - 1].point,
+          roadLatLngs: stops.map((s) => [s.point.lat, s.point.lon]),
+          isRealRoad: false,
+        };
+      }
+
+      function solveTripStopSequence(startLoc, startTimeMin, orders, algo, emptyDestDepot, moveEmpty) {
+        const k = orders.length;
+        if (k === 0) {
+          if (!moveEmpty) {
+            return {
+              stopSeq: [],
+              stops: [
+                {
+                  step: 0, code: "START", type: "START", requestId: "-", seats: 0,
+                  point: startLoc, arrivalMin: startTimeMin, onboardAfter: 0, legKm: 0, legMin: 0,
+                },
+              ],
+              totalKm: 0, deadheadKm: 0, durationMin: 0, pickupPhaseMin: 0, endTimeMin: startTimeMin,
+              costVnd: 0, avgExcess: 0, p95Excess: 0, endLoc: startLoc,
+              roadLatLngs: [], isRealRoad: true, repositioned: false,
+            };
+          }
+          const leg = estimateLeg(startLoc, emptyDestDepot);
+          return {
+            stopSeq: [],
+            stops: [
+              {
+                step: 0, code: "START", type: "START", requestId: "-", seats: 0,
+                point: startLoc, arrivalMin: startTimeMin, onboardAfter: 0, legKm: 0, legMin: 0,
+              },
+              {
+                step: 1, code: "REPOS", type: "REPOSITION", requestId: "-", seats: 0,
+                point: emptyDestDepot, arrivalMin: startTimeMin + leg.min, onboardAfter: 0,
+                legKm: leg.km, legMin: leg.min,
+              },
+            ],
+            totalKm: leg.km,
+            deadheadKm: leg.km,
+            durationMin: leg.min,
+            pickupPhaseMin: 0,
+            endTimeMin: startTimeMin + leg.min,
+            costVnd: COST_PER_KM * leg.km + COST_PER_MIN * leg.min + (leg.km > 0 ? TOLL_PER_TRIP : 0),
+            avgExcess: 0,
+            p95Excess: 0,
+            endLoc: emptyDestDepot,
+            roadLatLngs: [[startLoc.lat, startLoc.lon], [emptyDestDepot.lat, emptyDestDepot.lon]],
+            isRealRoad: false,
+            repositioned: true,
+          };
+        }
+
+        const nodes = [startLoc, ...orders.map((o) => o.pickup), ...orders.map((o) => o.dropoff)];
+        const n = nodes.length;
+        const distMat = Array.from({ length: n }, () => new Array(n).fill(0));
+        const timeMat = Array.from({ length: n }, () => new Array(n).fill(0));
+        for (let i = 0; i < n; i++) {
+          for (let j = 0; j < n; j++) {
+            if (i === j) continue;
+            const leg = estimateLeg(nodes[i], nodes[j]);
+            distMat[i][j] = leg.km;
+            timeMat[i][j] = leg.min;
+          }
+        }
+
+        if (k === 1) {
+          const res = evaluateStopSequence(startLoc, startTimeMin, orders, [["PICKUP", 0], ["DROPOFF", 0]], distMat, timeMat);
+          res.repositioned = true;
+          return res;
+        }
+
+        if (algo === "S0") {
+          const seq = [];
+          let curr = 0;
+          const up = new Set(Array.from({ length: k }, (_, i) => i));
+          while (up.size > 0) {
+            let best = null;
+            for (const p of up) {
+              if (best === null || distMat[curr][1 + p] < distMat[curr][1 + best]) best = p;
+            }
+            seq.push(["PICKUP", best]);
+            curr = 1 + best;
+            up.delete(best);
+          }
+          const ud = new Set(Array.from({ length: k }, (_, i) => i));
+          while (ud.size > 0) {
+            let best = null;
+            for (const d of ud) {
+              if (best === null || distMat[curr][1 + k + d] < distMat[curr][1 + k + best]) best = d;
+            }
+            seq.push(["DROPOFF", best]);
+            curr = 1 + k + best;
+            ud.delete(best);
+          }
+          const res = evaluateStopSequence(startLoc, startTimeMin, orders, seq, distMat, timeMat);
+          res.repositioned = true;
+          return res;
+        }
+
+        const perms = buildPermutations(k);
+        const pickByLast = Array.from({ length: k }, () => []);
+        for (const pOrder of perms) {
+          let cost = 0;
+          let t = 0;
+          let curr = 0;
+          const pickArr = new Array(k);
+          for (let i = 0; i < k; i++) {
+            const nxt = 1 + pOrder[i];
+            cost += COST_PER_KM * distMat[curr][nxt] + COST_PER_MIN * timeMat[curr][nxt];
+            t += timeMat[curr][nxt];
+            pickArr[pOrder[i]] = t;
+            t += STOP_SERVICE_MIN;
+            curr = nxt;
+          }
+          pickByLast[pOrder[k - 1]].push({ order: pOrder, cost, pickEnd: t, pickArr });
+        }
+
+        const dropByLastP = Array.from({ length: k }, () => []);
+        for (let lastP = 0; lastP < k; lastP++) {
+          const list = [];
+          for (const dOrder of perms) {
+            let cost = 0;
+            let t = 0;
+            let curr = 1 + lastP;
+            const dropRel = new Array(k);
+            for (let i = 0; i < k; i++) {
+              const nxt = 1 + k + dOrder[i];
+              cost += COST_PER_KM * distMat[curr][nxt] + COST_PER_MIN * timeMat[curr][nxt];
+              t += timeMat[curr][nxt];
+              dropRel[dOrder[i]] = t;
+              t += STOP_SERVICE_MIN;
+              curr = nxt;
+            }
+            list.push({ order: dOrder, cost, dropDur: t, dropRel });
+          }
+          list.sort((a, b) => a.cost - b.cost);
+          dropByLastP[lastP] = list;
+        }
+
+        let bestSeq = null;
+        if (algo === "S1") {
+          let bestObj = Infinity;
+          for (let lastP = 0; lastP < k; lastP++) {
+            pickByLast[lastP].sort((a, b) => a.cost - b.cost);
+            const pBest = pickByLast[lastP][0];
+            const dBest = dropByLastP[lastP][0];
+            const totalObj = pBest.cost + dBest.cost;
+            if (totalObj < bestObj) {
+              bestObj = totalObj;
+              bestSeq = [
+                ...pBest.order.map((pos) => ["PICKUP", pos]),
+                ...dBest.order.map((pos) => ["DROPOFF", pos]),
+              ];
+            }
+          }
+        } else {
+          const ladder = [[1.35, 15], [1.50, 25], [1.75, 35], [2.00, 45], null];
+          const pCap = k <= 5 ? 120 : 60;
+          const dCap = k <= 5 ? 120 : 180;
+          for (let lastP = 0; lastP < k; lastP++) pickByLast[lastP].sort((a, b) => a.cost - b.cost);
+
+          for (const bound of ladder) {
+            let bestObj = Infinity;
+            let found = null;
+            for (let lastP = 0; lastP < k; lastP++) {
+              const pList = pickByLast[lastP].slice(0, pCap);
+              const dList = dropByLastP[lastP].slice(0, dCap);
+              for (const pCand of pList) {
+                for (const dCand of dList) {
+                  let ok = true;
+                  if (bound !== null) {
+                    const [alpha, delta] = bound;
+                    for (let i = 0; i < k; i++) {
+                      const ride = pCand.pickEnd + dCand.dropRel[i] - pCand.pickArr[i];
+                      const direct = orders[i].directTimeMin || timeMat[1 + i][1 + k + i];
+                      if (ride > alpha * direct + delta) {
+                        ok = false;
+                        break;
+                      }
+                    }
+                  }
+                  if (!ok) continue;
+                  const totalDur = pCand.pickEnd + dCand.dropDur;
+                  const softPen = Math.max(0, totalDur - SAFE_TRIP_MIN) * SOFT_END_PENALTY_PER_MIN;
+                  const obj = pCand.cost + dCand.cost + softPen;
+                  if (obj < bestObj) {
+                    bestObj = obj;
+                    found = [
+                      ...pCand.order.map((pos) => ["PICKUP", pos]),
+                      ...dCand.order.map((pos) => ["DROPOFF", pos]),
+                    ];
+                  }
+                }
+              }
+            }
+            if (found !== null) {
+              bestSeq = found;
+              break;
+            }
+          }
+        }
+
+        const res = evaluateStopSequence(startLoc, startTimeMin, orders, bestSeq, distMat, timeMat);
+        res.repositioned = true;
+        return res;
+      }
+
+      function runScaleSimulation() {
+        const ordersByBucket = new Map();
+        for (const ord of state.orders) {
+          ord.assignedCar = null;
+          ord.isSpill = false;
+          ord.status = "Đầy 6/6";
+          const key = `${ord.slotHour}_${ord.direction}_${ord.zone}`;
+          if (!ordersByBucket.has(key)) ordersByBucket.set(key, []);
+          ordersByBucket.get(key).push(ord);
+        }
+
+        const fleet = CAR_CONFIG.map((c) => ({
+          id: c.id,
+          zone: c.zone,
+          city: c.initCity,
+          loc: { ...c.depot },
+          readyTimeMin: 240.0,
+        }));
+
+        const scheduleSlots = [];
+        for (const h of SLOT_HOURS) {
+          scheduleSlots.push([h, "TB_TO_HN"]);
+          scheduleSlots.push([h, "HN_TO_TB"]);
+        }
+
+        const solvedTrips = [];
+        for (let stepIdx = 0; stepIdx < scheduleSlots.length; stepIdx++) {
+          const [hour, direction] = scheduleSlots[stepIdx];
+          const originCity = direction === "TB_TO_HN" ? "TB" : "HN";
+          const destCity = direction === "TB_TO_HN" ? "HN" : "TB";
+          const cutoff = hour * 60.0 - 60.0;
+          const scheduledMin = hour * 60.0;
+
+          // 1) Pick 1 earliest-ready car per zone on originCity & assign same-zone FCFS orders
+          const zoneState = {};
+          const overflowPool = [];
+
+          for (const z of ZONE_IDS) {
+            const cands = fleet.filter((c) => c.zone === z && c.city === originCity);
+            cands.sort((a, b) => a.readyTimeMin - b.readyTimeMin || a.id.localeCompare(b.id));
+            const car = cands[0];
+            const bucket = (ordersByBucket.get(`${hour}_${direction}_${z}`) || []).slice();
+            const eligible = bucket.filter((o) => o.bookingTimeMin <= cutoff + 1e-9);
+            eligible.sort((a, b) => a.bookingTimeMin - b.bookingTimeMin || a.id.localeCompare(b.id));
+
+            const accepted = [];
+            let usedSeats = 0;
+            for (const ord of eligible) {
+              if (usedSeats + ord.seats <= MAX_SEATS) {
+                accepted.push(ord);
+                usedSeats += ord.seats;
+              } else {
+                overflowPool.push(ord);
+              }
+            }
+            zoneState[z] = {
+              car,
+              accepted,
+              usedSeats,
+              rejectedSeats: bucket.reduce((s, o) => s + o.seats, 0) - usedSeats,
+            };
+          }
+
+          // 2) Conditional overflow across adjacent zones if recipient stays <= SAFE_TRIP_MIN (160p)
+          if (state.zonePolicy === "overflow" && overflowPool.length > 0) {
+            overflowPool.sort((a, b) => a.bookingTimeMin - b.bookingTimeMin || a.id.localeCompare(b.id));
+            for (const ord of overflowPool) {
+              let bestChoice = null;
+              for (const z of ZONE_IDS) {
+                const zs = zoneState[z];
+                if (!zs.car || zs.usedSeats + ord.seats > MAX_SEATS) continue;
+                const candOrders = [...zs.accepted, ord];
+                const startT = Math.max(scheduledMin, zs.car.readyTimeMin);
+                const emptyDepot = destCity === "HN" ? DATA.hubs[z] : DATA.depots.TB;
+                const testRes = solveTripStopSequence(zs.car.loc, startT, candOrders, state.algo, emptyDepot, true);
+                if (testRes.durationMin <= SAFE_TRIP_MIN) {
+                  if (!bestChoice || testRes.durationMin < bestChoice.dur) {
+                    bestChoice = { z, dur: testRes.durationMin };
+                  }
+                }
+              }
+              if (bestChoice) {
+                const target = zoneState[bestChoice.z];
+                target.accepted.push(ord);
+                target.usedSeats += ord.seats;
+                ord.isSpill = true;
+                zoneState[ord.zone].rejectedSeats = Math.max(0, zoneState[ord.zone].rejectedSeats - ord.seats);
+              }
+            }
+          }
+
+          // 3) Solve final routes and advance the 3 cars
+          for (const z of ZONE_IDS) {
+            const zs = zoneState[z];
+            const car = zs.car;
+            if (!car) continue;
+            const accepted = zs.accepted;
+            const usedSeats = zs.usedSeats;
+
+            let moveEmpty = false;
+            if (accepted.length === 0) {
+              const remainingDestSlots = scheduleSlots
+                .slice(stepIdx + 1)
+                .filter(([, fd]) => (fd === "TB_TO_HN" ? "TB" : "HN") === destCity).length;
+              const zoneCarsAtDest = fleet.filter((c) => c.zone === z && c.city === destCity).length;
+              moveEmpty = zoneCarsAtDest < remainingDestSlots;
+            }
+
+            const prevReadyMin = car.readyTimeMin;
+            const cascadeDelayMin = accepted.length > 0 || moveEmpty ? Math.max(0, prevReadyMin - scheduledMin) : 0.0;
+            const startTimeMin = Math.max(scheduledMin, prevReadyMin);
+            const emptyDepot = destCity === "HN" ? DATA.hubs[z] : DATA.depots.TB;
+            const res = solveTripStopSequence(car.loc, startTimeMin, accepted, state.algo, emptyDepot, moveEmpty);
+
+            accepted.forEach((o) => {
+              o.assignedCar = car.id;
+              o.status = o.isSpill
+                ? `${car.id} (${String(hour).padStart(2, "0")}h · tràn)`
+                : `${car.id} (${String(hour).padStart(2, "0")}h)`;
+            });
+
+            if (res.repositioned) {
+              car.city = destCity;
+              car.loc = { ...res.endLoc };
+              car.readyTimeMin = res.endTimeMin + TURNAROUND_PREP_MIN;
+            }
+
+            solvedTrips.push({
+              tripKey: `${hour}_${direction}_${z}`,
+              slotHour: hour,
+              direction,
+              zone: z,
+              carId: car.id,
+              color: CAR_BY_ID[car.id].color,
+              scheduledMin,
+              prevReadyMin,
+              startTimeMin,
+              cascadeDelayMin,
+              usedSeats,
+              rejectedSeats: zs.rejectedSeats,
+              orders: accepted,
+              cycleWithPrepMin: res.repositioned ? res.durationMin + TURNAROUND_PREP_MIN : 0,
+              onTime3h: cascadeDelayMin === 0 && (res.repositioned ? res.durationMin + TURNAROUND_PREP_MIN : 0) <= TARGET_CYCLE_MIN ? 1 : 0,
+              ...res,
+            });
+          }
+        }
+
+        state.trips = solvedTrips;
+      }
+
+      async function fetchOsrmRoadForTrip(tripObj) {
+        if (!tripObj.repositioned || tripObj.stops.length < 2) {
+          tripObj.isRealRoad = true;
+          return;
+        }
+        const stops = tripObj.stops;
+        const coordKey = stops.map((s) => `${s.point.lon.toFixed(5)},${s.point.lat.toFixed(5)}`).join(";");
+
+        let osrmRoute = OSRM_ROUTE_CACHE.get(coordKey);
+        if (!osrmRoute) {
+          const url = `https://router.project-osrm.org/route/v1/driving/${coordKey}?overview=full&geometries=geojson`;
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 9000);
+          try {
+            const resp = await fetch(url, { signal: ctrl.signal });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            const payload = await resp.json();
+            if (payload.code !== "Ok" || !payload.routes || !payload.routes.length) {
+              throw new Error("OSRM no route");
+            }
+            osrmRoute = payload.routes[0];
+            OSRM_ROUTE_CACHE.set(coordKey, osrmRoute);
+          } finally {
+            clearTimeout(timer);
+          }
+        }
+
+        tripObj.roadLatLngs = osrmRoute.geometry.coordinates.map(([lon, lat]) => [lat, lon]);
+        tripObj.isRealRoad = true;
+      }
+
+      let activeOsrmSeq = 0;
+      async function ensureVisibleOsrmRoads(fitView = false) {
+        const seqId = ++activeOsrmSeq;
+        const visible = getVisibleTrips().filter((t) => t.repositioned && !t.isRealRoad);
+        if (visible.length === 0) return;
+
+        let cursor = 0;
+        let updated = 0;
+        async function worker() {
+          while (cursor < visible.length) {
+            const tr = visible[cursor++];
+            try {
+              await fetchOsrmRoadForTrip(tr);
+              updated++;
+            } catch (_) {
+              tr.isRealRoad = false;
+            }
+          }
+        }
+        await Promise.all([worker(), worker()]);
+        if (seqId !== activeOsrmSeq) return;
+        if (updated > 0) {
+          renderMap(fitView);
+        }
+      }
+
+      async function runRouting(fitView = false) {
+        const routeBtn = document.getElementById("run-routing-btn");
+        routeBtn.setAttribute("aria-busy", "true");
+        routeBtn.textContent = "Đang chạy routing 18 xe...";
+
+        const algoRadio = document.querySelector('input[name="algo"]:checked');
+        state.algo = algoRadio ? algoRadio.value : "S2";
+        const zoneRadio = document.querySelector('input[name="zonePolicy"]:checked');
+        state.zonePolicy = zoneRadio ? zoneRadio.value : "overflow";
+
+        runScaleSimulation();
+
+        if (state.selectedTripKey && !state.trips.some((t) => t.tripKey === state.selectedTripKey)) {
+          state.selectedTripKey = null;
+        }
+
+        populateHourFilter();
+        renderAll(fitView);
+        await ensureVisibleOsrmRoads(fitView);
+
+        routeBtn.removeAttribute("aria-busy");
+        routeBtn.textContent = "Thực hiện Routing";
+
+        const assignedCount = state.orders.filter((o) => o.assignedCar).length;
+        announce(`Đã lập lịch 18 xe (${state.algo}): phục vụ ${assignedCount}/${state.orders.length} đơn.`);
+      }
+
+      function getVisibleTrips() {
+        return state.trips.filter((tr) => {
+          if (state.selectedTripKey) return tr.tripKey === state.selectedTripKey;
+          if (state.selectedCar && tr.carId !== state.selectedCar) return false;
+          if (state.selectedZone !== "ALL" && tr.zone !== state.selectedZone) return false;
+          if (state.filterHour !== "ALL" && tr.slotHour !== Number(state.filterHour)) return false;
+          return true;
+        });
+      }
+
+      function renderMap(fitView = false) {
+        routeLayer.clearLayers();
+        stopLayer.clearLayers();
+
+        const visibleTrips = getVisibleTrips();
+        const isolated = state.selectedCar !== null || state.selectedTripKey !== null;
+        const boundsPts = [];
+
+        visibleTrips.forEach((tr) => {
+          if (!tr.repositioned || tr.roadLatLngs.length < 2) return;
+
+          L.polyline(tr.roadLatLngs, {
+            color: "#ffffff",
+            weight: isolated ? 8 : 5.2,
+            opacity: 0.9,
+          }).addTo(routeLayer);
+
+          const line = L.polyline(tr.roadLatLngs, {
+            color: tr.color,
+            weight: isolated ? 5 : 3.2,
+            opacity: isolated ? 0.98 : 0.85,
+            dashArray: tr.isRealRoad ? null : "7 6",
+          })
+            .bindPopup(
+              `<strong>${tr.carId} (${DATA.zones[tr.zone].short}) · ${String(tr.slotHour).padStart(2, "0")}:00 ${tr.direction === "TB_TO_HN" ? "TB → HN" : "HN → TB"}</strong><br>` +
+              `${tr.usedSeats}/6 ghế · ${tr.totalKm.toFixed(1)} km · ${Math.round(tr.durationMin)} phút`
+            )
+            .addTo(routeLayer);
+
+          line.on("click", () => {
+            state.selectedTripKey = state.selectedTripKey === tr.tripKey ? null : tr.tripKey;
+            state.selectedCar = null;
+            renderAll(false);
+            ensureVisibleOsrmRoads(false);
+          });
+
+          boundsPts.push(...tr.roadLatLngs);
+
+          tr.stops.forEach((st) => {
+            if (st.step === 0) return;
+            const bg = isolated
+              ? st.type === "PICKUP" ? "#0284c7" : st.type === "DROPOFF" ? "#059669" : "#64748b"
+              : tr.color;
+
+            const icon = L.divIcon({
+              className: "",
+              html: `<span class="stop-pin" style="background:${bg}">${st.step}</span>`,
+              iconSize: [23, 23],
+              iconAnchor: [11.5, 11.5],
+            });
+
+            const streetTxt = st.point.street ? `<br>${escapeHtml(st.point.street)}` : "";
+            L.marker([st.point.lat, st.point.lon], { icon })
+              .bindPopup(
+                `<strong>${tr.carId} (${String(tr.slotHour).padStart(2, "0")}:00) · Bước ${st.step} (${st.code})</strong><br>` +
+                `Đơn: ${escapeHtml(st.requestId)} · ${st.seats} ghế<br>` +
+                `${escapeHtml(st.point.point_id)} — ${escapeHtml(st.point.area)}${streetTxt}<br>` +
+                `Dự kiến: ${minToHHMM(st.arrivalMin)} · Trên xe: ${st.onboardAfter}/6`
+              )
+              .addTo(stopLayer);
+          });
+        });
+
+        if (fitView && boundsPts.length > 0) {
+          map.fitBounds(boundsPts, { padding: [32, 32], maxZoom: 13 });
+        }
+
+        const badge = document.getElementById("map-filter-badge");
+        const resetBtn = document.getElementById("show-all-cars-btn");
+        if (state.selectedTripKey) {
+          const tr = state.trips.find((t) => t.tripKey === state.selectedTripKey);
+          badge.textContent = tr
+            ? `Lượt: ${String(tr.slotHour).padStart(2, "0")}:00 ${tr.direction === "TB_TO_HN" ? "TB→HN" : "HN→TB"} (${tr.carId})`
+            : "Lượt đang chọn";
+          resetBtn.hidden = false;
+        } else if (state.selectedCar) {
+          badge.textContent = `Chỉ xem: ${state.selectedCar}`;
+          resetBtn.hidden = false;
+        } else {
+          const zTxt = state.selectedZone === "ALL" ? "3 vùng" : DATA.zones[state.selectedZone].short;
+          const hTxt = state.filterHour === "ALL" ? "16 giờ" : `Khung ${String(state.filterHour).padStart(2, "0")}:00`;
+          badge.textContent = `${hTxt} · ${zTxt}`;
+          resetBtn.hidden = !(state.selectedZone !== "ALL" || state.filterHour === "ALL");
+        }
+      }
+
+      function renderTimeline() {
+        const container = document.getElementById("gantt-container");
+        const minT = 240;
+        const maxT = 1440;
+        const span = maxT - minT;
+        const pct = (t) => Math.max(0, Math.min(100, ((t - minT) / span) * 100));
+
+        const ticks = [4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24]
+          .map((h) => `<span class="gantt-tick" style="left:${pct(h * 60)}%">${String(h).padStart(2, "0")}:00</span>`)
+          .join("");
+
+        const gridlines = Array.from({ length: 19 }, (_, i) => i + 5)
+          .map((h) => `<span class="gantt-gridline" style="left:${pct(h * 60)}%"></span>`)
+          .join("");
+
+        const peak1Left = pct(420), peak1Width = pct(540) - peak1Left;
+        const peak2Left = pct(990), peak2Width = pct(1140) - peak2Left;
+
+        const visibleZones = state.selectedZone === "ALL" ? ZONE_IDS : [state.selectedZone];
+        const blocksHtml = visibleZones.map((z) => {
+          const zMeta = DATA.zones[z];
+          const zoneCars = CAR_CONFIG.filter((c) => c.zone === z);
+          const zTrips = state.trips.filter((t) => t.zone === z && t.repositioned);
+          const zSeats = zTrips.reduce((s, t) => s + t.usedSeats, 0);
+
+          const rowsHtml = zoneCars.map((car) => {
+            const carTrips = zTrips.filter((tr) => tr.carId === car.id);
+            const rowDimmed = state.selectedCar && state.selectedCar !== car.id ? "dimmed" : "";
+            const barsHtml = carTrips.map((tr) => {
+              const barLeft = pct(tr.startTimeMin);
+              const barWidth = Math.max(1.4, pct(tr.endTimeMin) - barLeft);
+              const prepWidth = Math.max(0.4, pct(tr.endTimeMin + TURNAROUND_PREP_MIN) - pct(tr.endTimeMin));
+              let delayHtml = "";
+              if (tr.cascadeDelayMin > 0.5) {
+                const dLeft = pct(tr.scheduledMin);
+                const dWidth = Math.max(0.3, barLeft - dLeft);
+                delayHtml = `<span class="gantt-delay" style="left:${dLeft}%;width:${dWidth}%"></span>`;
+              }
+              const cls = tr.usedSeats === 0 ? "empty-repos" : tr.direction === "TB_TO_HN" ? "dir-tb" : "dir-hn";
+              const isPressed = state.selectedTripKey === tr.tripKey;
+              const lbl = `${String(tr.slotHour).padStart(2, "0")}h·${tr.usedSeats}g`;
+              const dirTxt = tr.direction === "TB_TO_HN" ? "TB→HN" : "HN→TB";
+              return `
+                ${delayHtml}
+                <button type="button" class="gantt-bar ${cls}" data-trip-key="${tr.tripKey}" aria-pressed="${isPressed}"
+                  style="left:${barLeft}%;width:${barWidth}%"
+                  title="${car.id}: ${String(tr.slotHour).padStart(2, "0")}:00 ${dirTxt} (${minToHHMM(tr.startTimeMin)}–${minToHHMM(tr.endTimeMin)}, ${tr.usedSeats}/6 ghế)">
+                  <span>${lbl}</span>
+                </button>
+                <span class="gantt-prep" style="left:${barLeft + barWidth}%;width:${prepWidth}%"></span>
+              `;
+            }).join("");
+
+            return `
+              <div class="gantt-row ${rowDimmed}">
+                <div class="gantt-car-label"><span class="dot" style="background:${car.color}"></span>${car.id}</div>
+                <div class="gantt-track">
+                  ${gridlines}
+                  <span class="peak-band" style="left:${peak1Left}%;width:${peak1Width}%"></span>
+                  <span class="peak-band" style="left:${peak2Left}%;width:${peak2Width}%"></span>
+                  ${barsHtml}
+                </div>
+              </div>`;
+          }).join("");
+
+          return `
+            <div class="gantt-zone-head" style="--zone-color:${zMeta.color}">
+              <span>${escapeHtml(zMeta.name)} (${escapeHtml(zMeta.desc)})</span>
+              <span style="color:var(--text-secondary)">${zTrips.length} lượt · ${zSeats} ghế</span>
+            </div>
+            <div class="gantt-rows">${rowsHtml}</div>
+          `;
+        }).join("");
+
+        container.innerHTML = `
+          <div class="gantt-axis">
+            <span>Đội xe (18)</span>
+            <div class="gantt-axis-track">${ticks}</div>
+          </div>
+          ${blocksHtml}
+        `;
+      }
+
+      function renderDailyKpis() {
+        const strip = document.getElementById("daily-kpi-strip");
+        const activeZoneTrips = state.trips.filter((t) => state.selectedZone === "ALL" || t.zone === state.selectedZone);
+        const relOrders = state.orders.filter((o) => state.selectedZone === "ALL" || o.zone === state.selectedZone);
+
+        const totalSeats = relOrders.reduce((s, o) => s + o.seats, 0);
+        const servedSeats = relOrders.filter((o) => o.assignedCar).reduce((s, o) => s + o.seats, 0);
+        const fulfillPct = totalSeats > 0 ? (100 * servedSeats) / totalSeats : 0;
+
+        const hnTrips = activeZoneTrips.filter((t) => t.direction === "HN_TO_TB" && t.orders.length > 0);
+        const avgHnPickup = hnTrips.length > 0
+          ? hnTrips.reduce((s, t) => s + t.pickupPhaseMin, 0) / hnTrips.length
+          : 0;
+
+        const activeTrips = activeZoneTrips.filter((t) => t.repositioned && t.orders.length > 0);
+        const onTimePct = activeZoneTrips.length > 0
+          ? (100 * activeZoneTrips.reduce((s, t) => s + t.onTime3h, 0)) / activeZoneTrips.length
+          : 0;
+        const avgCascade = activeZoneTrips.length > 0
+          ? activeZoneTrips.reduce((s, t) => s + t.cascadeDelayMin, 0) / activeZoneTrips.length
+          : 0;
+
+        const occActivePct = activeTrips.length > 0
+          ? (100 * activeTrips.reduce((s, t) => s + t.usedSeats, 0)) / (6 * activeTrips.length)
+          : 0;
+        const totalCost = activeZoneTrips.reduce((s, t) => s + t.costVnd, 0);
+        const costPerPax = servedSeats > 0 ? totalCost / servedSeats : 0;
+
+        strip.innerHTML = `
+          <div class="kpi-tile">
+            <span class="kpi-label">Đáp ứng nhu cầu</span>
+            <span class="kpi-val">${fulfillPct.toFixed(1)}%</span>
+            <span class="kpi-sub">${servedSeats} / ${totalSeats} ghế</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">Pha đón HN (HN→TB)</span>
+            <span class="kpi-val">${avgHnPickup.toFixed(1)} phút</span>
+            <span class="kpi-sub">Gốc 6 xe S2: ~69.8p</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">Đúng chu kỳ 3 giờ</span>
+            <span class="kpi-val">${onTimePct.toFixed(1)}%</span>
+            <span class="kpi-sub">Gốc 6 xe S2: ~20.8%</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">Trễ dây chuyền TB</span>
+            <span class="kpi-val">${avgCascade.toFixed(1)} phút</span>
+            <span class="kpi-sub">Gốc 6 xe S2: ~25.6p</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">Lấp đầy ghế (chuyến có khách)</span>
+            <span class="kpi-val">${occActivePct.toFixed(1)}%</span>
+            <span class="kpi-sub">${activeTrips.length}/${activeZoneTrips.length} lượt có khách</span>
+          </div>
+          <div class="kpi-tile">
+            <span class="kpi-label">Chi phí / hành khách</span>
+            <span class="kpi-val">${Math.round(costPerPax).toLocaleString("en-US")} đ</span>
+            <span class="kpi-sub">Tổng ${(totalCost / 1e6).toFixed(1)}M đ/ngày</span>
+          </div>
+        `;
+      }
+
+      function renderRouteDetails() {
+        const grid = document.getElementById("route-details-grid");
+        const polTxt = state.zonePolicy === "overflow" ? "Tràn vùng ≤160p" : "Vùng cứng";
+        document.getElementById("algo-status-pill").textContent = `Kịch bản: ${state.algo} · ${polTxt}`;
+
+        const visibleTrips = getVisibleTrips().filter((t) => t.repositioned);
+        if (visibleTrips.length === 0) {
+          grid.innerHTML = `<article class="route-card"><div class="route-stats">Không có lượt nào lăn bánh trong bộ lọc hiện tại.</div></article>`;
+          return;
+        }
+
+        grid.innerHTML = visibleTrips.map((tr) => {
+          const seqTxt = tr.stopSeq.length > 0
+            ? tr.stopSeq.map(([t, p]) => (t === "PICKUP" ? "P" : "D") + p).join(" → ")
+            : "Điều rỗng cân bằng vùng";
+          const stopItems = tr.stops.map((st) => `
+            <li class="stop-mini-item">
+              <span><strong>${st.step === 0 ? "START" : `${st.step}:${st.code}`}</strong> · ${escapeHtml(st.point.point_id)} (${escapeHtml(st.point.area)})</span>
+              <span style="font-family:var(--font-mono);color:var(--text-secondary)">${minToHHMM(st.arrivalMin)} · [${st.onboardAfter}/6]</span>
+            </li>`
+          ).join("");
+
+          const dirTxt = tr.direction === "TB_TO_HN" ? "TB→HN" : "HN→TB";
+          const delayBadge = tr.cascadeDelayMin > 0.5 ? ` · Trễ +${Math.round(tr.cascadeDelayMin)}p` : "";
+          const pickInfo = tr.orders.length > 0 ? `<span>Đón: ${tr.pickupPhaseMin.toFixed(1)}p</span>` : "";
+
+          return `
+            <article class="route-card">
+              <div class="route-card-head">
+                <span style="display:inline-flex;align-items:center;gap:0.35rem">
+                  <span class="dot" style="background:${tr.color}"></span>${String(tr.slotHour).padStart(2, "0")}:00 ${dirTxt} · ${tr.carId}
+                </span>
+                <span class="status-chip routed">${tr.usedSeats}/6g (${tr.orders.length}đ)</span>
+              </div>
+              <div class="route-stats">
+                <span><strong>${minToHHMM(tr.startTimeMin)}→${minToHHMM(tr.endTimeMin)}</strong>${delayBadge}</span>
+                <span><strong>${tr.totalKm.toFixed(1)} km</strong></span>
+                <span><strong>${Math.round(tr.durationMin)}p</strong></span>
+                ${pickInfo}
+                <span>${Math.round(tr.costVnd).toLocaleString("en-US")} đ</span>
+              </div>
+              <div class="seq-code">START → ${escapeHtml(seqTxt)}</div>
+              <ul class="stop-mini-list">${stopItems}</ul>
+            </article>`;
+        }).join("");
+      }
+
+      function renderStatsAndFleet() {
+        const relOrders = state.orders.filter((o) => state.selectedZone === "ALL" || o.zone === state.selectedZone);
+        const totalOrders = relOrders.length;
+        const totalSeats = relOrders.reduce((s, o) => s + o.seats, 0);
+        const assignedOrders = relOrders.filter((o) => o.assignedCar).length;
+        const rejectedOrders = totalOrders - assignedOrders;
+
+        const relTrips = state.trips.filter((t) => state.selectedZone === "ALL" || t.zone === state.selectedZone);
+        const activeCount = relTrips.filter((t) => t.repositioned && t.orders.length > 0).length;
+        const totalCost = relTrips.reduce((s, t) => s + t.costVnd, 0);
+
+        document.getElementById("stat-orders").textContent = `${totalOrders} / ${totalSeats}g`;
+        document.getElementById("stat-assigned").textContent = `${assignedOrders} / ${rejectedOrders}`;
+        document.getElementById("stat-cost").textContent = `${activeCount} lượt · ${(totalCost / 1e6).toFixed(1)}M`;
+
+        const focusedTrip = state.selectedTripKey ? state.trips.find((t) => t.tripKey === state.selectedTripKey) : null;
+        const visibleZones = state.selectedZone === "ALL" ? ZONE_IDS : [state.selectedZone];
+        const fleetEl = document.getElementById("fleet-cards");
+
+        fleetEl.innerHTML = visibleZones.map((z) => {
+          const zMeta = DATA.zones[z];
+          const zCars = CAR_CONFIG.filter((c) => c.zone === z);
+          const cardsHtml = zCars.map((car) => {
+            const carTrips = state.trips.filter((t) => t.carId === car.id && t.repositioned);
+            let displaySeats = 0;
+            let rightMeta = "Nghỉ";
+
+            if (focusedTrip && focusedTrip.carId === car.id) {
+              displaySeats = focusedTrip.usedSeats;
+              rightMeta = `${String(focusedTrip.slotHour).padStart(2, "0")}h`;
+            } else if (state.filterHour !== "ALL") {
+              const hTrip = carTrips.find((t) => t.slotHour === Number(state.filterHour));
+              displaySeats = hTrip ? hTrip.usedSeats : 0;
+              rightMeta = hTrip ? `${hTrip.totalKm.toFixed(0)}km` : "Nghỉ";
+            } else if (carTrips.length > 0) {
+              displaySeats = Math.max(...carTrips.map((t) => t.usedSeats));
+              rightMeta = `${carTrips.reduce((s, t) => s + t.totalKm, 0).toFixed(0)}km`;
+            }
+
+            const totalCarSeats = carTrips.reduce((s, t) => s + t.usedSeats, 0);
+            const isPressed = state.selectedCar === car.id;
+            const slots = Array.from({ length: 6 }, (_, i) => `<span class="seat-slot ${i < displaySeats ? "used" : ""}"></span>`).join("");
+
+            return `
+              <button type="button" class="car-card" data-car="${car.id}" aria-pressed="${isPressed}" style="--car-color:${car.color}">
+                <span class="car-head">
+                  <span style="display:inline-flex;align-items:center;gap:0.25rem">
+                    <span class="dot" style="background:${car.color}"></span>${car.id}
+                  </span>
+                  <span>${displaySeats}/6g</span>
+                </span>
+                <span class="seat-bar" aria-hidden="true">${slots}</span>
+                <span class="car-meta">
+                  <span>${carTrips.length}L (${totalCarSeats}g)</span>
+                  <span>${rightMeta}</span>
+                </span>
+              </button>`;
+          }).join("");
+
+          return `
+            <div class="fleet-zone-group">
+              <div class="fleet-zone-title">
+                <span style="display:inline-flex;align-items:center;gap:0.35rem"><span class="dot" style="background:${zMeta.color}"></span>${escapeHtml(zMeta.name)}</span>
+              </div>
+              <div class="fleet-grid">${cardsHtml}</div>
+            </div>`;
+        }).join("");
+      }
+
+      function renderOrderList() {
+        const listEl = document.getElementById("order-list");
+        const focusedTrip = state.selectedTripKey ? state.trips.find((t) => t.tripKey === state.selectedTripKey) : null;
+
+        const filtered = state.orders.filter((ord) => {
+          if (focusedTrip) return focusedTrip.orders.some((o) => o.id === ord.id);
+          if (state.selectedCar) return ord.assignedCar === state.selectedCar;
+          if (state.selectedZone !== "ALL" && ord.zone !== state.selectedZone) return false;
+          if (state.filterHour !== "ALL" && ord.slotHour !== Number(state.filterHour)) return false;
+          return true;
+        });
+
+        document.getElementById("orders-count-badge").textContent = `${filtered.length}/${state.orders.length} đơn`;
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `<li class="order-item"><span>Không có đơn khách nào trong bộ lọc này.</span></li>`;
+          return;
+        }
+
+        const capList = filtered.slice(0, 120);
+        listEl.innerHTML = capList.map((ord) => {
+          const zMeta = DATA.zones[ord.zone];
+          const chipCls = ord.assignedCar ? (ord.isSpill ? "spill" : "routed") : "rejected";
+          const hh = `${String(ord.slotHour).padStart(2, "0")}:00`;
+          return `
+            <li class="order-item">
+              <div class="order-title">
+                <span class="zone-chip" style="background:${zMeta.color}">${zMeta.short}</span>
+                <span>${ord.id}</span>
+                <span>[${hh}]</span>
+                <span>${ord.seats}g</span>
+                <span class="status-chip ${chipCls}">${escapeHtml(ord.status)}</span>
+              </div>
+              <div class="order-sub">${escapeHtml(ord.pickup.point_id)} (${escapeHtml(ord.pickup.area)}) → ${escapeHtml(ord.dropoff.point_id)} (${escapeHtml(ord.dropoff.area)})</div>
+            </li>`;
+        }).join("");
+      }
+
+      function populateHourFilter() {
+        const sel = document.getElementById("filter-hour-select");
+        const activeHours = [...new Set(state.trips.map((t) => t.slotHour))].sort((a, b) => a - b);
+        sel.innerHTML =
+          `<option value="ALL">Tất cả khung giờ (${state.trips.filter((t) => t.repositioned).length} lượt)</option>` +
+          activeHours.map((h) => `<option value="${h}">${String(h).padStart(2, "0")}:00</option>`).join("");
+        if (state.filterHour !== "ALL" && !activeHours.includes(Number(state.filterHour))) {
+          state.filterHour = "ALL";
+        }
+        sel.value = state.filterHour;
+      }
+
+      function syncZoneButtons() {
+        document.querySelectorAll(".zone-filter-btn").forEach((btn) => {
+          btn.setAttribute("aria-pressed", btn.dataset.zone === state.selectedZone ? "true" : "false");
+        });
+      }
+
+      function renderAll(fitView = false) {
+        syncZoneButtons();
+        renderGeoAndHubs();
+        renderStatsAndFleet();
+        renderOrderList();
+        renderTimeline();
+        renderDailyKpis();
+        renderMap(fitView);
+        renderRouteDetails();
+      }
+
+      function loadPresetDay(presetKey, fitView = false) {
+        state.preset = presetKey;
+        state.selectedCar = null;
+        state.selectedTripKey = null;
+
+        const rawList = DATA.presets[presetKey] || [];
+        state.orders = rawList.map(([id, dir, hour, bMin, seats, pid, did, dTime, zone]) => ({
+          id,
+          direction: dir,
+          slotHour: hour,
+          bookingTimeMin: bMin,
+          seats,
+          pickup: POINT_BY_ID.get(String(pid).toUpperCase()),
+          dropoff: POINT_BY_ID.get(String(did).toUpperCase()),
+          directTimeMin: dTime,
+          zone,
+          assignedCar: null,
+          isSpill: false,
+          status: "Chờ routing",
+        }));
+        state.filterHour = "7";
+        runRouting(fitView);
+      }
+
+      // Wire Controls
+      document.getElementById("preset-day-select").addEventListener("change", (e) => {
+        loadPresetDay(e.target.value, false);
+      });
+
+      document.querySelectorAll('input[name="zonePolicy"]').forEach((r) => {
+        r.addEventListener("change", () => runRouting(false));
+      });
+
+      document.querySelectorAll('input[name="algo"]').forEach((r) => {
+        r.addEventListener("change", () => runRouting(false));
+      });
+
+      document.getElementById("run-routing-btn").addEventListener("click", () => runRouting(false));
+
+      document.querySelectorAll(".zone-filter-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.selectedZone = btn.dataset.zone;
+          state.selectedCar = null;
+          state.selectedTripKey = null;
+          renderAll(false);
+          ensureVisibleOsrmRoads(false);
+        });
+      });
+
+      document.getElementById("fleet-cards").addEventListener("click", (e) => {
+        const card = e.target.closest(".car-card");
+        if (!card) return;
+        const carId = card.dataset.car;
+        state.selectedTripKey = null;
+        state.selectedCar = state.selectedCar === carId ? null : carId;
+        renderAll(false);
+        ensureVisibleOsrmRoads(false);
+      });
+
+      document.getElementById("gantt-container").addEventListener("click", (e) => {
+        const bar = e.target.closest(".gantt-bar");
+        if (!bar) return;
+        const tKey = bar.dataset.tripKey;
+        state.selectedCar = null;
+        state.selectedTripKey = state.selectedTripKey === tKey ? null : tKey;
+        renderAll(false);
+        ensureVisibleOsrmRoads(false);
+      });
+
+      document.getElementById("filter-hour-select").addEventListener("change", (e) => {
+        state.filterHour = e.target.value;
+        state.selectedTripKey = null;
+        renderAll(false);
+        ensureVisibleOsrmRoads(false);
+      });
+
+      document.getElementById("show-all-cars-btn").addEventListener("click", () => {
+        state.selectedZone = "ALL";
+        state.selectedCar = null;
+        state.selectedTripKey = null;
+        state.filterHour = "7";
+        document.getElementById("filter-hour-select").value = "7";
+        renderAll(false);
+        ensureVisibleOsrmRoads(false);
+      });
+
+      document.getElementById("zoom-all-btn").addEventListener("click", () => {
+        map.fitBounds([[20.40, 105.70], [21.11, 106.40]], { padding: [24, 24] });
+      });
+      document.getElementById("zoom-tb-btn").addEventListener("click", () => {
+        map.setView([20.4463, 106.3366], 13);
+      });
+      document.getElementById("zoom-hn-btn").addEventListener("click", () => {
+        map.setView([21.022, 105.84], 12);
+      });
+
+      // Init
+      indexPoints();
+      document.getElementById("zone-overflow").checked = true;
+      state.zonePolicy = "overflow";
+      loadPresetDay("MEDIUM_X25", true);
+    })();
+  </script>
+</body>
+</html>

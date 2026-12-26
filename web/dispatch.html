@@ -499,11 +499,6 @@
       font-variant-numeric: tabular-nums;
     }
 
-    .booking-form {
-      display: grid;
-      gap: 0.6rem;
-    }
-
     fieldset {
       border: 1px solid var(--border-light);
       border-radius: var(--radius-sm);
@@ -520,23 +515,6 @@
       font-weight: 700;
       color: var(--text-secondary);
       padding-inline: 0.25rem;
-    }
-
-    .radio-opt {
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-      min-block-size: 28px;
-      font-size: 0.83rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .radio-opt input[type="radio"] {
-      accent-color: var(--accent);
-      inline-size: 16px;
-      block-size: 16px;
-      margin: 0;
     }
 
     .scenario-grid {
@@ -597,8 +575,6 @@
       color: var(--text-secondary);
     }
 
-    .field input[type="text"],
-    .field input[list],
     .field select,
     .inline-select {
       inline-size: 100%;
@@ -617,11 +593,6 @@
       padding-block: 0.15rem;
       padding-inline: 0.45rem;
       font-size: 0.8rem;
-    }
-
-    .field input:user-invalid {
-      border-color: var(--danger);
-      background: #fef2f2;
     }
 
     .btn {
@@ -683,31 +654,13 @@
       font-size: 0.74rem;
     }
 
-    .form-actions {
-      display: flex;
-      gap: 0.45rem;
-      flex-wrap: wrap;
-    }
-
-    .form-actions .btn-primary {
-      flex: 1 1 auto;
-    }
-
-    .form-error {
-      margin: 0;
-      font-size: 0.78rem;
-      font-weight: 600;
-      color: var(--danger);
-      min-block-size: 1.1em;
-    }
-
     .order-list {
       list-style: none;
       margin: 0;
       padding: 0;
       display: grid;
       gap: 0.32rem;
-      max-block-size: 170px;
+      max-block-size: 260px;
       overflow-y: auto;
       scrollbar-gutter: stable;
       overscroll-behavior: contain;
@@ -715,10 +668,10 @@
 
     .order-item {
       display: grid;
-      grid-template-columns: 1fr auto;
-      gap: 0.35rem;
+      grid-template-columns: 1fr;
+      gap: 0.25rem;
       align-items: center;
-      padding: 0.36rem 0.5rem;
+      padding: 0.38rem 0.52rem;
       border: 1px solid var(--border-subtle);
       border-radius: var(--radius-sm);
       background: var(--bg-subtle);
@@ -902,7 +855,6 @@
             <option value="LOW_2026">LOW · seed 2026 (103 đơn / 139 ghế)</option>
             <option value="HIGH_2026">HIGH · seed 2026 (198 đơn / 263 ghế)</option>
             <option value="HIGH_2034">HIGH · seed 2034 (Case Study · 183 đơn)</option>
-            <option value="EMPTY">Trống (Tự nhập đơn)</option>
           </select>
         </div>
       </section>
@@ -925,64 +877,11 @@
         </div>
       </section>
 
-      <section class="side-section" aria-labelledby="booking-heading">
-        <h2 id="booking-heading" class="section-title">
-          <span>Nhập địa chỉ khách</span>
+      <section class="side-section" aria-labelledby="orders-heading">
+        <h2 id="orders-heading" class="section-title">
+          <span>Danh sách đơn khách</span>
           <span id="orders-count-badge" style="font-size:0.74rem;font-weight:600;color:var(--text-secondary)">0 đơn</span>
         </h2>
-        <form id="booking-form" class="booking-form" aria-labelledby="booking-heading" novalidate>
-          <div style="display:grid;grid-template-columns:1fr auto;gap:0.55rem;align-items:end">
-            <fieldset>
-              <legend>Chiều đi</legend>
-              <span class="radio-opt">
-                <input type="radio" id="dir-tb-hn" name="direction" value="TB_TO_HN" checked>
-                <label for="dir-tb-hn">TB → HN</label>
-              </span>
-              <span class="radio-opt">
-                <input type="radio" id="dir-hn-tb" name="direction" value="HN_TO_TB">
-                <label for="dir-hn-tb">HN → TB</label>
-              </span>
-            </fieldset>
-            <div class="field" style="min-inline-size:105px">
-              <label for="slot-hour-select">Giờ chuyến</label>
-              <select id="slot-hour-select" name="slot_hour"></select>
-            </div>
-          </div>
-
-          <div class="field">
-            <label for="pickup-input">Điểm đón</label>
-            <input id="pickup-input" name="pickup" list="pickup-list" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Chọn hoặc gõ mã điểm / tên đường..." required>
-            <datalist id="pickup-list"></datalist>
-          </div>
-
-          <div class="field">
-            <label for="dropoff-input">Điểm trả</label>
-            <input id="dropoff-input" name="dropoff" list="dropoff-list" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" placeholder="Chọn hoặc gõ mã điểm / quận..." required>
-            <datalist id="dropoff-list"></datalist>
-          </div>
-
-          <div style="display:grid;grid-template-columns:auto 1fr;gap:0.6rem;align-items:end">
-            <fieldset>
-              <legend>Số ghế</legend>
-              <span class="radio-opt"><input type="radio" id="seats-1" name="seats" value="1" checked><label for="seats-1">1</label></span>
-              <span class="radio-opt"><input type="radio" id="seats-2" name="seats" value="2"><label for="seats-2">2</label></span>
-              <span class="radio-opt"><input type="radio" id="seats-3" name="seats" value="3"><label for="seats-3">3</label></span>
-            </fieldset>
-            <div class="field">
-              <label for="customer-name">Tên khách</label>
-              <input id="customer-name" name="customer_name" type="text" autocomplete="name" placeholder="VD: Nguyễn Văn A">
-            </div>
-          </div>
-
-          <p class="form-error" id="form-error" role="alert"></p>
-
-          <div class="form-actions">
-            <button type="submit" class="btn btn-primary">Thêm đơn khách</button>
-            <button type="button" class="btn" id="add-sample-btn">+ Đơn mẫu</button>
-            <button type="button" class="btn" id="clear-orders-btn">Xóa hết</button>
-          </div>
-        </form>
-
         <ul class="order-list" id="order-list" aria-label="Danh sách đơn khách theo bộ lọc"></ul>
       </section>
 
@@ -1044,51 +943,26 @@
 
       const state = {
         preset: "MEDIUM_2026",
-        isDirty: false,
         orders: [],
         trips: [],
         selectedCar: null,
         selectedTripKey: null,
         filterHour: "7",
         algo: "S2",
-        nextOrderSeq: 1,
         roadSource: "osrm",
         isPresolvedMode: true,
       };
 
-      const POINT_BY_LABEL = new Map();
       const POINT_BY_ID = new Map();
-
-      function formatPointOption(pt) {
-        const streetPart = pt.street ? `${pt.street}, ` : "";
-        return `${pt.point_id} — ${streetPart}${pt.area}`;
-      }
 
       function indexPoints() {
         POINT_BY_ID.set("DEPOT_TB", DATA.depots.TB);
         POINT_BY_ID.set("DEPOT_HN", DATA.depots.HN);
         for (const city of ["TB", "HN"]) {
           for (const pt of DATA.pool[city]) {
-            const label = formatPointOption(pt);
-            POINT_BY_LABEL.set(label.toLowerCase(), pt);
             POINT_BY_ID.set(pt.point_id.toUpperCase(), pt);
           }
         }
-      }
-
-      function resolvePointInput(rawVal, city) {
-        const q = String(rawVal || "").trim().toLowerCase();
-        if (!q) return null;
-        if (POINT_BY_LABEL.has(q)) {
-          const p = POINT_BY_LABEL.get(q);
-          return p.city === city ? p : null;
-        }
-        const idPart = q.split("—")[0].trim().toUpperCase();
-        if (POINT_BY_ID.has(idPart)) {
-          const p = POINT_BY_ID.get(idPart);
-          return p.city === city ? p : null;
-        }
-        return DATA.pool[city].find((pt) => formatPointOption(pt).toLowerCase().includes(q)) || null;
       }
 
       function minToHHMM(m) {
@@ -1880,7 +1754,7 @@
         const algoRadio = document.querySelector('input[name="algo"]:checked');
         state.algo = algoRadio ? algoRadio.value : "S2";
 
-        if (state.preset === "MEDIUM_2026" && !state.isDirty) {
+        if (state.preset === "MEDIUM_2026") {
           state.isPresolvedMode = true;
           hydratePresolvedSchedule(state.algo);
         } else {
@@ -2237,16 +2111,8 @@
                   </div>
                   <div class="order-sub">${namePart}${escapeHtml(ord.pickup.point_id)} (${escapeHtml(ord.pickup.area)}) → ${escapeHtml(ord.dropoff.point_id)} (${escapeHtml(ord.dropoff.area)})</div>
                 </div>
-                <button type="button" class="btn btn-sm remove-order-btn" data-id="${ord.id}" aria-label="Xóa đơn ${ord.id}">✕</button>
               </li>`;
           })
-          .join("");
-      }
-
-      function populateHourSelects() {
-        const slotSel = document.getElementById("slot-hour-select");
-        slotSel.innerHTML = SLOT_HOURS
-          .map((h) => `<option value="${h}" ${h === 7 ? "selected" : ""}>${String(h).padStart(2, "0")}:00</option>`)
           .join("");
       }
 
@@ -2270,39 +2136,10 @@
         renderRouteDetails();
       }
 
-      function syncDirectionDatalists() {
-        const dir = document.querySelector('input[name="direction"]:checked').value;
-        const originCity = dir === "TB_TO_HN" ? "TB" : "HN";
-        const destCity = dir === "TB_TO_HN" ? "HN" : "TB";
-
-        const pList = document.getElementById("pickup-list");
-        const dList = document.getElementById("dropoff-list");
-        pList.innerHTML = DATA.pool[originCity].map((pt) => `<option value="${escapeHtml(formatPointOption(pt))}"></option>`).join("");
-        dList.innerHTML = DATA.pool[destCity].map((pt) => `<option value="${escapeHtml(formatPointOption(pt))}"></option>`).join("");
-
-        document.getElementById("pickup-input").value = "";
-        document.getElementById("dropoff-input").value = "";
-        document.getElementById("pickup-input").setCustomValidity("");
-        document.getElementById("dropoff-input").setCustomValidity("");
-        document.getElementById("form-error").textContent = "";
-      }
-
       function loadPresetDay(presetKey, fitView = false) {
         state.preset = presetKey;
-        state.isDirty = false;
         state.selectedCar = null;
         state.selectedTripKey = null;
-
-        if (presetKey === "EMPTY") {
-          state.orders = [];
-          state.trips = [];
-          state.filterHour = "ALL";
-          state.nextOrderSeq = 1;
-          populateHourFilter();
-          renderAll(false);
-          announce("Đã chuyển sang chế độ trống để tự nhập đơn.");
-          return;
-        }
 
         const rawList = DATA.presets[presetKey] || [];
         state.orders = rawList.map(([id, dir, hour, bMin, seats, pid, did, dTime]) => ({
@@ -2318,130 +2155,13 @@
           assignedCar: null,
           status: "Chờ routing",
         }));
-        state.nextOrderSeq = state.orders.length + 1;
         state.filterHour = "7";
         runRouting(fitView);
       }
 
-      // Wire Form & Controls
-      const form = document.getElementById("booking-form");
-      const pickupInput = document.getElementById("pickup-input");
-      const dropoffInput = document.getElementById("dropoff-input");
-      const formError = document.getElementById("form-error");
-
+      // Wire Controls
       document.getElementById("preset-day-select").addEventListener("change", (e) => {
         loadPresetDay(e.target.value, false);
-      });
-
-      document.querySelectorAll('input[name="direction"]').forEach((r) => {
-        r.addEventListener("change", syncDirectionDatalists);
-      });
-
-      [pickupInput, dropoffInput].forEach((inp) => {
-        inp.addEventListener("input", () => {
-          inp.setCustomValidity("");
-          formError.textContent = "";
-        });
-      });
-
-      form.addEventListener("submit", (e) => {
-        e.preventDefault();
-        const dir = document.querySelector('input[name="direction"]:checked').value;
-        const originCity = dir === "TB_TO_HN" ? "TB" : "HN";
-        const destCity = dir === "TB_TO_HN" ? "HN" : "TB";
-
-        const pk = resolvePointInput(pickupInput.value, originCity);
-        const dp = resolvePointInput(dropoffInput.value, destCity);
-
-        if (!pk) {
-          const msg = `Vui lòng chọn điểm đón hợp lệ tại ${originCity === "TB" ? "Thái Bình" : "Hà Nội"}.`;
-          pickupInput.setCustomValidity(msg);
-          formError.textContent = msg;
-          pickupInput.focus();
-          return;
-        }
-        if (!dp) {
-          const msg = `Vui lòng chọn điểm trả hợp lệ tại ${destCity === "TB" ? "Thái Bình" : "Hà Nội"}.`;
-          dropoffInput.setCustomValidity(msg);
-          formError.textContent = msg;
-          dropoffInput.focus();
-          return;
-        }
-
-        const slotHour = Number(document.getElementById("slot-hour-select").value);
-        const seats = Number(document.querySelector('input[name="seats"]:checked').value);
-        const cname = document.getElementById("customer-name").value.trim();
-        const oid = `NEW_${String(state.nextOrderSeq++).padStart(3, "0")}`;
-
-        state.isDirty = true;
-        state.orders.push({
-          id: oid,
-          customerName: cname,
-          direction: dir,
-          slotHour,
-          bookingTimeMin: Math.max(0, slotHour * 60 - 120),
-          seats,
-          pickup: pk,
-          dropoff: dp,
-          directTimeMin: estimateLeg(pk, dp).min,
-          assignedCar: null,
-          status: "Chờ routing",
-        });
-
-        form.reset();
-        document.getElementById("dir-tb-hn").checked = dir === "TB_TO_HN";
-        document.getElementById("dir-hn-tb").checked = dir === "HN_TO_TB";
-        document.getElementById("slot-hour-select").value = String(slotHour);
-        document.getElementById("seats-1").checked = true;
-        formError.textContent = "";
-        state.filterHour = String(slotHour);
-        populateHourFilter();
-        renderAll(false);
-        announce(`Đã thêm đơn ${oid} (${String(slotHour).padStart(2, "0")}:00, ${seats} ghế). Nhấn Thực hiện Routing để xếp tuyến.`);
-      });
-
-      document.getElementById("add-sample-btn").addEventListener("click", () => {
-        const dir = document.querySelector('input[name="direction"]:checked').value;
-        const slotHour = Number(document.getElementById("slot-hour-select").value);
-        const oCity = dir === "TB_TO_HN" ? "TB" : "HN";
-        const dCity = dir === "TB_TO_HN" ? "HN" : "TB";
-        const pk = DATA.pool[oCity][Math.floor(Math.random() * DATA.pool[oCity].length)];
-        const dp = DATA.pool[dCity][Math.floor(Math.random() * DATA.pool[dCity].length)];
-        const seats = [1, 1, 1, 2, 2, 3][Math.floor(Math.random() * 6)];
-        const oid = `NEW_${String(state.nextOrderSeq++).padStart(3, "0")}`;
-        state.isDirty = true;
-        state.orders.push({
-          id: oid,
-          customerName: `Khách ${oid}`,
-          direction: dir,
-          slotHour,
-          bookingTimeMin: Math.max(0, slotHour * 60 - 120),
-          seats,
-          pickup: pk,
-          dropoff: dp,
-          directTimeMin: estimateLeg(pk, dp).min,
-          assignedCar: null,
-          status: "Chờ routing",
-        });
-        state.filterHour = String(slotHour);
-        populateHourFilter();
-        renderAll(false);
-        announce(`Đã thêm đơn mẫu ${oid} lúc ${String(slotHour).padStart(2, "0")}:00.`);
-      });
-
-      document.getElementById("clear-orders-btn").addEventListener("click", () => {
-        document.getElementById("preset-day-select").value = "EMPTY";
-        loadPresetDay("EMPTY", false);
-      });
-
-      document.getElementById("order-list").addEventListener("click", (e) => {
-        const btn = e.target.closest(".remove-order-btn");
-        if (!btn) return;
-        const oid = btn.dataset.id;
-        state.isDirty = true;
-        state.orders = state.orders.filter((o) => o.id !== oid);
-        renderAll(false);
-        announce(`Đã xóa đơn ${oid}.`);
       });
 
       // Toggle individual vehicle route on click (click again to restore all)
@@ -2511,8 +2231,6 @@
       // Init
       indexPoints();
       initGeoAndDepots();
-      populateHourSelects();
-      syncDirectionDatalists();
       loadPresetDay("MEDIUM_2026", true);
     })();
   </script>
