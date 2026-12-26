@@ -263,3 +263,61 @@ Tổng hợp trên **`180` lượt mô phỏng ngày** (`60` ngày × `3` kịch
 - [TAI_LIEU_MO_TA_THUAT_TOAN_VA_THUC_NGHIEM.md](TAI_LIEU_MO_TA_THUAT_TOAN_VA_THUC_NGHIEM.md) — Công thức toán học, ràng buộc OR-Tools & phân tích thực nghiệm.
 - [TAI_LIEU_TONG_HOP_KET_QUA_THUC_NGHIEM.md](TAI_LIEU_TONG_HOP_KET_QUA_THUC_NGHIEM.md) — Tổng hợp kết quả theo mức tải, win-rate & hướng dẫn đọc Excel.
 - [TAI_LIEU_TONG_KET_THAM_SO_VA_KPI_DANH_GIA.md](TAI_LIEU_TONG_KET_THAM_SO_VA_KPI_DANH_GIA.md) — Tham số hệ thống (`code/config.py`) và định nghĩa 11 KPI.
+
+---
+
+## 8. Phiên bản Mở rộng (18 xe · 3 khu vực Hà Nội · ×2.5 khách) & Demo Web
+
+Thư mục [`new/`](new/README.md) lưu bản mã nguồn và thực nghiệm độc lập cho kịch bản mở rộng quy mô (**giữ nguyên hoàn toàn bộ gốc 6 xe**):
+
+- **Quy mô đội xe & lịch chạy:** **`18` xe** (`×3`), chia thành **3 khu vực Hà Nội** (`Vùng 1`: Long Biên, Hoàng Mai, Hai Bà Trưng, Hoàn Kiếm; `Vùng 2`: Bắc Từ Liêm, Tây Hồ, Cầu Giấy, Ba Đình; `Vùng 3`: Hà Đông, Nam Từ Liêm, Thanh Xuân, Đống Đa), mỗi vùng gồm **`3` xe đầu Thái Bình + `3` xe đầu Hà Nội**, xuất bến **16 giờ tròn (`04:00–19:00`)** tạo **`96` lượt/ngày**.
+- **Quy tắc điều phối mặc định:** **Tràn vùng có điều kiện** — khách vượt trần `6` ghế của một vùng được ghép sang xe vùng khác còn chỗ trong cùng khung giờ nếu tổng thời gian chuyến sau khi nhận vẫn **`≤ 160` phút**.
+- **Nhu cầu & dữ liệu OSRM:** Nhu cầu Poisson **`×2.5`** ở cả 3 mức tải (`LOW` / `MEDIUM` / `HIGH`, `60` ngày × `3` kịch bản = `180` lượt mô phỏng ngày), sử dụng ma trận đường bộ OSRM thực tế `255×255` cache sẵn tại [osrm_matrix_255.npz](new/data/osrm_matrix_255.npz).
+
+### Chạy lại thực nghiệm bản mở rộng (`new/`)
+
+```bash
+python new/code/osrm_matrix.py      # Dựng/cache ma trận OSRM thực tế 255x255
+python new/code/data_generator.py   # Sinh 60 ngày dữ liệu nhu cầu x2.5
+python new/code/simulate_scale.py   # Chạy 60 ngày x 3 kịch bản (96 lượt/ngày) & vẽ biểu đồ
+```
+
+### Đối chiếu kết quả 60 ngày OSRM thực tế: Gốc (`6 xe · 1×`) vs Mới (`18 xe · 3 vùng · ×2.5`)
+
+Nguồn: [so_sanh_goc_6xe_vs_moi_18xe.csv](new/results/so_sanh_goc_6xe_vs_moi_18xe.csv) (xem thêm [bang_tong_hop_kpi_18xe.csv](new/results/bang_tong_hop_kpi_18xe.csv) và [phan_ra_3_muc_tai_18xe.csv](new/results/phan_ra_3_muc_tai_18xe.csv)):
+
+| Chỉ số KPI (`S2`, trung bình 60 ngày) | Đơn vị | Gốc `S2` (6 xe · 1×) | Mới `S2` (18 xe · 3 vùng · ×2.5) | Chênh lệch |
+| --- | --- | ---: | ---: | ---: |
+| Số khách phục vụ/ngày | khách | `137.58 ± 18.64` | `381.85 ± 54.81` | **`+177.54%`** |
+| Tỷ lệ đáp ứng nhu cầu | % | `76.03 ± 8.99` | `84.63 ± 7.75` | **`+11.31%`** |
+| Chi phí bình quân/hành khách | đồng/khách | `127,853 ± 13,364` | `129,159 ± 15,059` | `+1.02%` |
+| Quãng đường bình quân/khách | km/khách | `33.99 ± 3.50` | `33.98 ± 3.90` | `-0.04%` |
+| Tỷ lệ chạy rỗng (Deadhead) | % | `6.94 ± 2.38` | `8.33 ± 2.67` | `+20.06%` |
+| Hệ số lấp đầy ghế-km | % | `59.98 ± 6.58` | `58.27 ± 7.01` | `-2.84%` |
+| Thời gian đi vòng trung bình | phút | `36.26 ± 4.02` | `28.18 ± 2.41` | **`-22.29%`** |
+| Hệ số đi vòng trung bình | lần | `1.42 ± 0.05` | `1.32 ± 0.03` | **`-7.00%`** |
+| Thời gian đi vòng P95 | phút | `73.51 ± 7.48` | `57.42 ± 4.13` | **`-21.88%`** |
+| Thời gian đi vòng tối đa | phút | `99.41 ± 13.09` | `81.00 ± 10.93` | **`-18.52%`** |
+| Tỷ lệ đúng chu kỳ 3 giờ | % | `20.78 ± 12.67` | `45.07 ± 15.07` | **`+116.88%`** |
+| Độ trễ dây chuyền trung bình | phút | `25.61 ± 13.95` | `8.50 ± 4.64` | **`-66.81%`** |
+
+<details>
+<summary>Xem trước 5 biểu đồ kết quả bản mở rộng trong <code>new/results/</code></summary>
+
+| So sánh Gốc 6 xe vs Mới 18 xe | Tổng km & Chi phí/khách (18 xe) |
+| :---: | :---: |
+| ![So sánh 6 xe vs 18 xe](new/results/chart_5_so_sanh_6xe_vs_18xe.png) | ![Biểu đồ 1 (18 xe)](new/results/chart_1_km_va_chi_phi.png) |
+
+| Đi vòng TB & P95 (18 xe) | Đúng chu kỳ 3h & Trễ (18 xe) | Chạy rỗng & Lấp đầy (18 xe) |
+| :---: | :---: | :---: |
+| ![Biểu đồ 2 (18 xe)](new/results/chart_2_di_vong_hanh_khach.png) | ![Biểu đồ 3 (18 xe)](new/results/chart_3_dung_gio_va_tre.png) | ![Biểu đồ 4 (18 xe)](new/results/chart_4_hieu_suat_doi_xe.png) |
+
+</details>
+
+### Giao diện Web tĩnh tương tác (`web/`)
+
+Mở trực tiếp bằng trình duyệt (không cần cài server):
+
+- [web/index.html](web/index.html) (tạo từ [build_static_viewer.py](code/build_static_viewer.py)) — Trình phát lại 32 lượt ngày mẫu `MEDIUM_2026` qua 3 kịch bản `S0` / `S1` / `S2` kèm Timeline và Bảng 7.1.
+- [web/dispatch.html](web/dispatch.html) (tạo từ [build_dispatch_console.py](code/build_dispatch_console.py)) — Bảng điều phối 6 xe trên bản đồ đường bộ (Google Maps / Carto / Esri + lộ trình OSRM thực tế), Timeline theo giờ và lọc từng xe.
+- [web/dispatch_scale.html](web/dispatch_scale.html) (tạo từ [build_scale_demo.py](code/build_scale_demo.py)) — Demo tương tác 18 xe chia 3 khu vực Hà Nội tô 3 màu, nhu cầu `×2.5` và mặc định tràn vùng `≤ 160` phút.
