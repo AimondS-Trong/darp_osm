@@ -1,0 +1,49 @@
+﻿Phạm vi,Chỉ số KPI,Đơn vị,Gốc S2 (6 xe · 1x),Mới S2 (18 xe · 3 vùng · 2.5x),Chênh lệch (%)
+ALL,Số khách phục vụ/ngày,khách,137.58 ± 18.64,381.85 ± 54.81,+177.54%
+ALL,Tỷ lệ đáp ứng nhu cầu,%,76.03 ± 8.99,84.63 ± 7.75,+11.31%
+ALL,Chi phí bình quân/hành khách,đồng/khách,"127,853 ± 13,364","129,159 ± 15,059",+1.02%
+ALL,Quãng đường bình quân/khách,km/khách,33.99 ± 3.50,33.98 ± 3.90,-0.04%
+ALL,Tỷ lệ chạy rỗng (Deadhead),%,6.94 ± 2.38,8.33 ± 2.67,+20.06%
+ALL,Hệ số lấp đầy ghế-km,%,59.98 ± 6.58,58.27 ± 7.01,-2.84%
+ALL,Thời gian đi vòng trung bình,phút,36.26 ± 4.02,28.18 ± 2.41,-22.29%
+ALL,Hệ số đi vòng trung bình,lần,1.42 ± 0.05,1.32 ± 0.03,-7.00%
+ALL,Thời gian đi vòng P95,phút,73.51 ± 7.48,57.42 ± 4.13,-21.88%
+ALL,Thời gian đi vòng tối đa,phút,99.41 ± 13.09,81.00 ± 10.93,-18.52%
+ALL,Tỷ lệ đúng chu kỳ 3 giờ,%,20.78 ± 12.67,45.07 ± 15.07,+116.88%
+ALL,Độ trễ dây chuyền trung bình,phút,25.61 ± 13.95,8.50 ± 4.64,-66.81%
+LOW,Số khách phục vụ/ngày,khách,116.05 ± 8.72,315.30 ± 18.82,+171.69%
+LOW,Tỷ lệ đáp ứng nhu cầu,%,85.32 ± 4.34,92.87 ± 2.37,+8.85%
+LOW,Chi phí bình quân/hành khách,đồng/khách,"143,649 ± 7,578","147,940 ± 6,627",+2.99%
+LOW,Quãng đường bình quân/khách,km/khách,38.13 ± 1.98,38.83 ± 1.71,+1.86%
+LOW,Tỷ lệ chạy rỗng (Deadhead),%,8.91 ± 2.60,11.26 ± 2.13,+26.35%
+LOW,Hệ số lấp đầy ghế-km,%,52.32 ± 2.83,49.68 ± 2.30,-5.05%
+LOW,Thời gian đi vòng trung bình,phút,32.20 ± 2.30,25.28 ± 1.28,-21.50%
+LOW,Hệ số đi vòng trung bình,lần,1.37 ± 0.03,1.29 ± 0.01,-6.12%
+LOW,Thời gian đi vòng P95,phút,69.52 ± 6.46,54.77 ± 4.58,-21.21%
+LOW,Thời gian đi vòng tối đa,phút,93.09 ± 14.34,77.90 ± 9.93,-16.32%
+LOW,Tỷ lệ đúng chu kỳ 3 giờ,%,34.38 ± 10.34,62.86 ± 7.66,+82.88%
+LOW,Độ trễ dây chuyền trung bình,phút,11.21 ± 4.32,3.67 ± 1.70,-67.22%
+MEDIUM,Số khách phục vụ/ngày,khách,140.15 ± 8.57,390.00 ± 19.44,+178.27%
+MEDIUM,Tỷ lệ đáp ứng nhu cầu,%,76.32 ± 4.21,85.51 ± 2.45,+12.03%
+MEDIUM,Chi phí bình quân/hành khách,đồng/khách,"124,801 ± 5,429","125,440 ± 4,855",+0.51%
+MEDIUM,Quãng đường bình quân/khách,km/khách,33.20 ± 1.43,33.02 ± 1.25,-0.53%
+MEDIUM,Tỷ lệ chạy rỗng (Deadhead),%,6.20 ± 1.78,7.63 ± 1.49,+23.19%
+MEDIUM,Hệ số lấp đầy ghế-km,%,60.80 ± 2.83,59.39 ± 2.33,-2.33%
+MEDIUM,Thời gian đi vòng trung bình,phút,36.61 ± 2.82,28.73 ± 0.87,-21.54%
+MEDIUM,Hệ số đi vòng trung bình,lần,1.42 ± 0.03,1.32 ± 0.01,-6.89%
+MEDIUM,Thời gian đi vòng P95,phút,74.70 ± 7.69,57.90 ± 3.51,-22.49%
+MEDIUM,Thời gian đi vòng tối đa,phút,102.86 ± 13.02,82.92 ± 11.96,-19.39%
+MEDIUM,Tỷ lệ đúng chu kỳ 3 giờ,%,17.19 ± 6.61,41.46 ± 7.28,+141.21%
+MEDIUM,Độ trễ dây chuyền trung bình,phút,25.64 ± 8.42,8.69 ± 2.74,-66.13%
+HIGH,Số khách phục vụ/ngày,khách,156.55 ± 7.47,440.25 ± 16.61,+181.22%
+HIGH,Tỷ lệ đáp ứng nhu cầu,%,66.43 ± 5.11,75.51 ± 3.87,+13.66%
+HIGH,Chi phí bình quân/hành khách,đồng/khách,"115,110 ± 4,931","114,096 ± 3,466",-0.88%
+HIGH,Quãng đường bình quân/khách,km/khách,30.65 ± 1.31,30.07 ± 0.91,-1.88%
+HIGH,Tỷ lệ chạy rỗng (Deadhead),%,5.71 ± 1.17,6.10 ± 0.77,+6.85%
+HIGH,Hệ số lấp đầy ghế-km,%,66.81 ± 2.64,65.76 ± 1.94,-1.57%
+HIGH,Thời gian đi vòng trung bình,phút,39.97 ± 2.23,30.53 ± 0.83,-23.61%
+HIGH,Hệ số đi vòng trung bình,lần,1.46 ± 0.02,1.34 ± 0.01,-7.93%
+HIGH,Thời gian đi vòng P95,phút,76.32 ± 6.79,59.60 ± 2.64,-21.90%
+HIGH,Thời gian đi vòng tối đa,phút,102.27 ± 9.67,82.17 ± 10.67,-19.65%
+HIGH,Tỷ lệ đúng chu kỳ 3 giờ,%,10.78 ± 5.87,30.89 ± 5.91,+186.47%
+HIGH,Độ trễ dây chuyền trung bình,phút,39.97 ± 8.90,13.14 ± 3.03,-67.12%
