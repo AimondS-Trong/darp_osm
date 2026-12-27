@@ -33,7 +33,6 @@ darp_osm/
 │   ├── dispatch.html
 │   └── dispatch_scale.html
 ├── new/                                        # Phiên bản mở rộng độc lập (18 xe · 3 vùng · ×2.5 khách)
-│   ├── README.md                               # Hướng dẫn nhanh riêng cho thư mục new/
 │   ├── code/                                   # Mã nguồn mô phỏng 18 xe
 │   ├── data/                                   # Ma trận OSRM 255×255 & 60 tệp ngày ×2.5
 │   └── results/                                # Bảng KPI & biểu đồ bản mở rộng
@@ -211,7 +210,47 @@ Không cần chạy web server, mở trực tiếp các tệp sau bằng trình 
 
 ---
 
-## 4. Quy ước định dạng dữ liệu đầu vào & đầu ra
+## 4. Hướng dẫn xem kết quả nhóm đã chạy (`data/results/` & `new/results/`)
+
+Toàn bộ kết quả mô phỏng `60` ngày đã được nhóm chạy sẵn và lưu trong hai thư mục kết quả (không cần chạy lại mã nguồn vẫn có thể mở xem ngay bằng Excel, trình xem ảnh hoặc trình duyệt).
+
+### 4.1. Kết quả bộ gốc 6 xe (`data/results/`)
+
+Nên xem theo thứ tự từ tổng hợp đến chi tiết:
+
+1. **Mở sổ tay Excel tổng hợp chính — [data/results/Bao_Cao_Ket_Qua_Thuc_Nghiem_DARP.xlsx](data/results/Bao_Cao_Ket_Qua_Thuc_Nghiem_DARP.xlsx) (`5` sheet):**
+   - `Bang_7_1_Tong_Hop`: Bảng so sánh `11` KPI (`Mean ± SD`) giữa `S0`, `S1`, `S2` và `%` thay đổi `S2 vs S0` (tương ứng [data/results/bang_7_1_tong_hop_kpi.csv](data/results/bang_7_1_tong_hop_kpi.csv)).
+   - `Phan_Ra_3_Muc_Tai`: Tách riêng bảng KPI theo `3` mức tải `LOW`, `MEDIUM`, `HIGH`.
+   - `Ket_Qua_60_Ngay`: Đủ `180` dòng kết quả từng ngày (`60` ngày × `3` kịch bản; tương ứng [data/results/ket_qua_chi_tiet_60_ngay.csv](data/results/ket_qua_chi_tiet_60_ngay.csv)).
+   - `Nhat_Ky_32_Luot_Mau`: Nhật ký chi tiết `32` lượt chạy của ngày mẫu (`MEDIUM`, `seed=2026`; tương ứng [data/results/nhat_ky_32_luot_mau.csv](data/results/nhat_ky_32_luot_mau.csv)), trong đó `stop_sequence` ghi thứ tự đón–trả (`P0 -> P2 -> D0...`), `cascade_delay_min` là độ trễ truyền từ lượt trước, `on_time_3h = 1` nếu đạt chu kỳ `<= 180` phút.
+   - `KPI_Hanh_Khach_Mau`: Chỉ số chi tiết từng đơn khách ngày mẫu (`direct_time_min`, `ride_time_min`, `excess_ride_min`, `detour_factor`; tương ứng [data/results/kpi_hanh_khach_mau.csv](data/results/kpi_hanh_khach_mau.csv)).
+
+2. **Xem cặp chuyến điển hình hai chiều — [data/results/case_study_chuyen_dien_hinh.xlsx](data/results/case_study_chuyen_dien_hinh.xlsx) (`4` sheet):**
+   - `Tong_Quan_2_Chuyen`: Bảng so sánh cặp chuyến `07:00 TB → HN` và `10:00 HN → TB` trên xe `XE_HN_1` (`HIGH`, `seed=2034`).
+   - `So_Sanh_Khach_S0_S1_S2`: Thời gian ngồi xe và đi vòng của từng khách trên cả 3 kịch bản.
+   - `Lo_Trinh_Toa_Do` & `Chi_Tiet_Khach_Tung_KB`: Tọa độ từng chặng và nhật ký đón–trả chi tiết.
+   - Thuyết minh tóm tắt đọc tại [data/results/SLIDE_CHUYEN_DIEN_HINH_2_CHIEU.md](data/results/SLIDE_CHUYEN_DIEN_HINH_2_CHIEU.md).
+
+3. **Xem 6 hình ảnh trực quan hóa (`data/results/*.png`):**
+   - `chart_1_km_va_chi_phi.png`, `chart_2_di_vong_hanh_khach.png`, `chart_3_dung_gio_va_tre.png`, `chart_4_hieu_suat_doi_xe.png`: 4 biểu đồ đối chứng theo 3 mức tải.
+   - `slide_chuyen_1_S0_vs_S2.png`, `slide_chuyen_2_S0_vs_S2.png`: 2 bản đồ lộ trình thực tế `S0` vs `S2` tại Thái Bình và Nội thành Hà Nội.
+
+### 4.2. Kết quả bộ mở rộng 18 xe · 3 vùng (`new/results/`)
+
+| Tệp trong `new/results/` | Cách đọc & Nội dung chính |
+| :--- | :--- |
+| [new/results/bang_tong_hop_kpi_18xe.csv](new/results/bang_tong_hop_kpi_18xe.csv) | Mở bằng Excel để xem bảng tổng hợp `14` KPI trên `60` ngày giữa `S0`, `S1`, `S2` (đội `18` xe). |
+| [new/results/phan_ra_3_muc_tai_18xe.csv](new/results/phan_ra_3_muc_tai_18xe.csv) | Xem hiệu năng `18` xe tách theo `LOW`, `MEDIUM`, `HIGH`. |
+| [new/results/so_sanh_goc_6xe_vs_moi_18xe.csv](new/results/so_sanh_goc_6xe_vs_moi_18xe.csv) | Đối chứng trực tiếp phương án `S2` giữa bản gốc (`6` xe · `1×`) và bản mới (`18` xe · `3` vùng · `×2,5`) ở phạm vi `ALL` và từng mức tải. |
+| [new/results/ket_qua_chi_tiet_60_ngay_18xe.csv](new/results/ket_qua_chi_tiet_60_ngay_18xe.csv) | `180` dòng dữ liệu từng ngày, gồm cả số lượt chạy (`active_trips`), số lượt điều rỗng (`empty_reposition_trips`), `spilled_orders`, `spilled_seats`. |
+| [new/results/nhat_ky_96_luot_mau.csv](new/results/nhat_ky_96_luot_mau.csv) & [new/results/kpi_hanh_khach_mau.csv](new/results/kpi_hanh_khach_mau.csv) | Nhật ký `96` lượt và chi tiết từng khách ngày mẫu (`MEDIUM`, `seed=2026`); cột `is_spill = True` đánh dấu khách được điều phối tràn sang vùng lân cận. |
+| `new/results/chart_1..5_*.png` | `4` biểu đồ KPI của `18` xe và `chart_5_so_sanh_6xe_vs_18xe.png` đối chiếu 2 mô hình. |
+
+*(Ngoài ra có thể mở trực tiếp [web/dispatch_scale.html](web/dispatch_scale.html) trên trình duyệt để xem bản đồ trực quan mô hình 18 xe chia 3 vùng.)*
+
+---
+
+## 5. Quy ước định dạng dữ liệu đầu vào & đầu ra
 
 - **Tệp ngày (`day_{LOAD}_seed_{SEED}.json`):** Chứa đối tượng JSON gồm `load_profile`, `seed` và mảng `orders` (mỗi đơn có `request_id`, `direction`, `slot_hour`, `booking_time_min`, `seats`, `pickup`, `dropoff`, `direct_km`, `direct_time_min`; riêng tệp trong `new/` có thêm trường `hn_zone`).
 - **Tệp tổng hợp kết quả (`*.csv`, `Bao_Cao_Ket_Qua_Thuc_Nghiem_DARP.xlsx`):** Lưu bằng mã hóa `UTF-8 with BOM` (`utf-8-sig`) để mở trực tiếp trong Microsoft Excel không bị lỗi font tiếng Việt.
